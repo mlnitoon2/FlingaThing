@@ -29,7 +29,9 @@ namespace game {
         int shots() const {
             return shots_;
         }
-        int fruitCollected() const { return fruitCollected_; }
+        int fruitCollected() const {
+            return fruitCollected_;
+        }
         int score() const {
             return score_;
         }

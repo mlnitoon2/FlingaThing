@@ -82,15 +82,17 @@ int main() {
     check(progress.buy("dongle", 50) && progress.stars == 50);
     check(!progress.buy("dongle", 50) && !progress.buy("bad", -1));
     progress.addFruit(2);
-    check(progress.feed(1)&&progress.fruit==1&&progress.stars==51&&progress.hunger[1]==1);
+    check(progress.feed(1) && progress.fruit == 1 && progress.stars == 51 &&
+          progress.hunger[1] == 1);
     check(!progress.feed(-1));
     progress.character = 2;
     progress.first = false;
     progress.music = false;
     progress.save(file);
     game::PlayerProgress loaded;
-    check(loaded.load(file) && loaded.owns("dongle") && loaded.hunger[1]==1 && loaded.fruit==1 && loaded.stars == 51 &&
-          loaded.character == 2 && !loaded.first && !loaded.music);
+    check(loaded.load(file) && loaded.owns("dongle") && loaded.hunger[1] == 1 &&
+          loaded.fruit == 1 && loaded.stars == 51 && loaded.character == 2 && !loaded.first &&
+          !loaded.music);
     {
         std::ofstream bad(file);
         bad << "FLING_PROGRESS 1\n-99 1 0 1 0 1 1 1 0\n";

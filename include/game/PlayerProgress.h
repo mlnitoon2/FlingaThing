@@ -8,7 +8,7 @@ namespace game {
         int stars = 0, character = 1, world = 0, lastFed = 1, fruit = 0;
         bool first = true, music = true, sound = true;
         std::set<std::string> owned;
-        std::array<int,5> hunger{};
+        std::array<int, 5> hunger{};
         bool feed(int index);
         void addFruit(int count);
         bool owns(const std::string &name) const;

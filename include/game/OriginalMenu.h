@@ -32,7 +32,9 @@ namespace game {
         bool buy(const std::string &group, int index);
         void save();
         bool takeFeed();
-        int feedCharacter() const { return feedCharacter_; }
+        int feedCharacter() const {
+            return feedCharacter_;
+        }
         bool feed();
         void creditFruit(int count);
         void finishFeed();
@@ -49,8 +51,8 @@ namespace game {
         sys::menu_redux::MenuReduxContext menu_;
         sys::gfx::GfxManager gfx_;
         sys::gfx::Image image_{320, 480, {0, 0, 0, 255}};
-        bool start_ = false, feedRequested_=false;
-        int feedCharacter_=0;
+        bool start_ = false, feedRequested_ = false;
+        int feedCharacter_ = 0;
         PlayerProgress progress_;
         std::filesystem::path savePath_;
         std::string musicRequest_, soundRequest_;

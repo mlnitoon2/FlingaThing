@@ -4,11 +4,11 @@
 #include <vector>
 #include <string>
 static game::GameplayContext context;
-static int creditedFruit=0;
+static int creditedFruit = 0;
 extern "C" JNIEXPORT void JNICALL
 Java_com_bigbluebubble_flingathing_FlingActivity_reset(JNIEnv *, jclass, jint seed) {
     context.reset(static_cast<unsigned>(seed));
-    creditedFruit=0;
+    creditedFruit = 0;
 }
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_bigbluebubble_flingathing_FlingActivity_fling(JNIEnv *, jclass, jfloat x, jfloat y) {
@@ -26,7 +26,7 @@ Java_com_bigbluebubble_flingathing_FlingActivity_frame(JNIEnv *env, jclass, jflo
         if (!b.collected) {
             values.push_back(b.position.x);
             values.push_back(b.position.y);
-            values.push_back(b.fruit?1.f:0.f);
+            values.push_back(b.fruit ? 1.f : 0.f);
         }
     auto a = env->NewFloatArray(values.size());
     if (a)
@@ -260,20 +260,41 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_bigbluebubble_flingathing_FlingActivity_resetWithUpgrades(JNIEnv *, jclass, jint seed,
                                                                    jint extra) {
     context.reset(static_cast<unsigned>(seed), extra);
-    creditedFruit=0;
+    creditedFruit = 0;
 }
 
-extern "C" JNIEXPORT jint JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_takeFeed(JNIEnv*,jclass){
-    return originalMenu&&originalMenu->takeFeed()?originalMenu->feedCharacter():-1;
+extern "C" JNIEXPORT jint JNICALL
+Java_com_bigbluebubble_flingathing_FlingActivity_takeFeed(JNIEnv *, jclass) {
+    return originalMenu && originalMenu->takeFeed() ? originalMenu->feedCharacter() : -1;
 }
-extern "C" JNIEXPORT jintArray JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_feedingStats(JNIEnv* env,jclass){
-    jint data[3]={0,0,0};
-    if(originalMenu){auto& p=originalMenu->progress();data[0]=p.fruit;data[1]=p.stars;data[2]=p.hunger[originalMenu->feedCharacter()];}
-    auto out=env->NewIntArray(3);if(out)env->SetIntArrayRegion(out,0,3,data);return out;
+extern "C" JNIEXPORT jintArray JNICALL
+Java_com_bigbluebubble_flingathing_FlingActivity_feedingStats(JNIEnv *env, jclass) {
+    jint data[3] = {0, 0, 0};
+    if (originalMenu) {
+        auto &p = originalMenu->progress();
+        data[0] = p.fruit;
+        data[1] = p.stars;
+        data[2] = p.hunger[originalMenu->feedCharacter()];
+    }
+    auto out = env->NewIntArray(3);
+    if (out)
+        env->SetIntArrayRegion(out, 0, 3, data);
+    return out;
 }
-extern "C" JNIEXPORT jboolean JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_feedFruit(JNIEnv*,jclass){return originalMenu&&originalMenu->feed();}
-extern "C" JNIEXPORT void JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_creditFruit(JNIEnv*,jclass){
-    if(!originalMenu)return;
-    int count=context.fruitCollected()-creditedFruit;
-    if(count>0)try{originalMenu->creditFruit(count);creditedFruit+=count;}catch(const std::exception& e){__android_log_print(ANDROID_LOG_ERROR,"FlingProgress","%s",e.what());}
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_bigbluebubble_flingathing_FlingActivity_feedFruit(JNIEnv *, jclass) {
+    return originalMenu && originalMenu->feed();
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_bigbluebubble_flingathing_FlingActivity_creditFruit(JNIEnv *, jclass) {
+    if (!originalMenu)
+        return;
+    int count = context.fruitCollected() - creditedFruit;
+    if (count > 0)
+        try {
+            originalMenu->creditFruit(count);
+            creditedFruit += count;
+        } catch (const std::exception &e) {
+            __android_log_print(ANDROID_LOG_ERROR, "FlingProgress", "%s", e.what());
+        }
 }
