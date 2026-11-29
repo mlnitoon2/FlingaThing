@@ -212,10 +212,11 @@ Java_com_bigbluebubble_flingathing_FlingActivity_openOriginalMenu(JNIEnv* env, j
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_bigbluebubble_flingathing_FlingActivity_renderOriginalMenu(JNIEnv* env, jclass, jfloat dt,
-                                                                    jintArray pixels) {
-    if (!originalMenu || !pixels || env->GetArrayLength(pixels) != 320 * 480)
+                                                                    jintArray pixels, jint width, jint height) {
+    if (!originalMenu || !pixels || width<320 || height<480 || width>2048 || height>2048 || env->GetArrayLength(pixels) != width*height)
         return false;
     try {
+        originalMenu->resize(width,height);
         originalMenu->tick(dt);
         const auto& image = originalMenu->render();
         std::vector<jint> out;

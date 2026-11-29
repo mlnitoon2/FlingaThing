@@ -12,6 +12,7 @@ namespace game {
         explicit OriginalMenu(const std::filesystem::path& root);
         void title();
         void tick(float dt);
+        void resize(int width, int height);
         void touch(int action, float x, float y);
         bool takeStart();
 
