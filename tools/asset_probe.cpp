@@ -62,10 +62,10 @@ int main(int argc, char **argv) {
                             File::readAll(root / "text/en.utf8"));
     check(strings.size() == 287 && strings.getText("SELECT_YOUR_WORLD") == "Select your world",
           "Legacy text mismatch");
-    auto store = store::StoreData::load(root / "xml_bin/store_def.bin");
-    check(store.itemGroup.size() == 4 && store.GetGroup("character")->item.size() == 5,
+    auto storeData = store::StoreData::load(root / "xml_bin/store_def.bin");
+    check(storeData.itemGroup.size() == 4 && storeData.GetGroup("character")->item.size() == 5,
           "Store group mismatch");
-    check(store.GetItem("dongle")->price == 50 && store.GetItem("world2")->price == 200,
+    check(storeData.GetItem("dongle")->price == 50 && storeData.GetItem("world2")->price == 200,
           "Original store price mismatch");
     game::OriginalMenu original(root);
     check(original.top() != nullptr, "Original title host unavailable");

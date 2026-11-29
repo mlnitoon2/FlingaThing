@@ -30,6 +30,7 @@ namespace game {
         store_ = sys::store::StoreData::load(root / "xml_bin/store_def.bin");
         menu_.resize(320, 480);
         menu_.configure = [this](auto &m) {
+            m.localizeText=[this](const std::string& key){return strings_.getText(key);};
             m.loadNamedAnimations("xml_resources/suckies_animation.xml");
             m.mapAnimationTexture("gfx/textSpritesTemp", "xml_resources/textSpritesAnim.xml",
                                   "gfx/textSpritesTemp_en.png");
@@ -145,6 +146,8 @@ namespace game {
             bind("fetchAnnouncement", [](const Args &) -> Property { return std::string{}; });
             bind("fetchAnnouncementLink", [](const Args &) -> Property { return std::string{}; });
             bind("showOpenFeint", [](const Args &) -> Property { return {}; });
+            lua.run("charselection=lua_sys.lastPlayedChar()-1; worldselection=lua_sys.lastPlayedWorld()");
+
         };
         title();
     }
