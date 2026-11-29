@@ -244,9 +244,11 @@ namespace game {
             v = v->item.empty() ? nullptr : &v->item.front();
         return v;
     }
-    const sys::store::StoreItem *OriginalMenu::displayItem(const std::string &group,int index) const {
-        auto* v=item(group,index);
-        while(v&&owns(v)&&!v->item.empty())v=&v->item.front();
+    const sys::store::StoreItem *OriginalMenu::displayItem(const std::string &group,
+                                                           int index) const {
+        auto *v = item(group, index);
+        while (v && owns(v) && !v->item.empty())
+            v = &v->item.front();
         return v;
     }
     bool OriginalMenu::buy(const std::string &group, int index) {
