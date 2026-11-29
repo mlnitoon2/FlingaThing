@@ -102,41 +102,43 @@ public final class FlingActivity extends Activity {
             try {
                 synchronized (ASSET_LOCK) {
                     File marker = new File(root, ".complete-v2");
-                    if (!marker.isFile() || !new File(root,"menus/suckies_title_screen.xml").isFile()
-                            || !new File(root,"xml_bin/movingtitle.bin").isFile()
-                            || !new File(root,"text/master_text.bin").isFile()) {
+                    if (!marker.isFile()
+                        || !new File(root, "menus/suckies_title_screen.xml").isFile()
+                        || !new File(root, "xml_bin/movingtitle.bin").isFile()
+                        || !new File(root, "text/master_text.bin").isFile()) {
                         if (marker.exists() && !marker.delete())
                             throw new IOException("Cannot invalidate asset marker");
                         if (!root.isDirectory() && !root.mkdirs())
                             throw new IOException("Cannot create asset root");
-                        for (String dir : new String[]{"gfx","font","menus","menu_templates",
-                                "xml_resources","xml_bin","text","particles","audio"})
-                            copyAssets(dir,new File(root,dir));
+                        for (String dir : new String[] {"gfx", "font", "menus", "menu_templates",
+                                 "xml_resources", "xml_bin", "text", "particles", "audio"})
+                            copyAssets(dir, new File(root, dir));
                         if (!marker.createNewFile())
                             throw new IOException("Cannot mark assets complete");
                     }
                 }
                 runOnUiThread(() -> {
                     if (!isFinishing() && !isDestroyed() && game != null) {
-                        android.util.Log.i("FlingMenu","Initializing original menu");
+                        android.util.Log.i("FlingMenu", "Initializing original menu");
                         game.useOriginal = openOriginalMenu(root.getAbsolutePath());
                         menuPreparing = false;
                         game.last = 0;
                         game.titlePressed = false;
-                        android.util.Log.i("FlingMenu","Original menu initialized: "+game.useOriginal);
+                        android.util.Log.i(
+                            "FlingMenu", "Original menu initialized: " + game.useOriginal);
                         game.invalidate();
                     }
                 });
             } catch (Exception e) {
-                android.util.Log.e("FlingMenu","Asset extraction failed",e);
+                android.util.Log.e("FlingMenu", "Asset extraction failed", e);
                 runOnUiThread(() -> {
-                    if(!isFinishing() && !isDestroyed() && game!=null){
-                        menuPreparing=false;
+                    if (!isFinishing() && !isDestroyed() && game != null) {
+                        menuPreparing = false;
                         game.invalidate();
                     }
                 });
             }
-        },"fling-assets").start();
+        }, "fling-assets").start();
     }
 
     private void playEffect(String path) {
@@ -644,7 +646,8 @@ public final class FlingActivity extends Activity {
 
         @Override
         public boolean onTouchEvent(android.view.MotionEvent e) {
-            if(menuPreparing)return true;
+            if (menuPreparing)
+                return true;
             float x = (e.getX() - ox) / scale, y = (e.getY() - oy) / scale;
             if (feeding) {
                 if (e.getActionMasked() == MotionEvent.ACTION_UP) {

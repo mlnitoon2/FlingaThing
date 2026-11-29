@@ -94,16 +94,17 @@ int main(int argc, char** argv) {
     check(!original.buy("character", 1), "Purchase without stars");
     check(!original.buy("stars", 0), "Real money purchase must be unavailable");
     check(original.extraShots() == 0, "Unexpected starting shot upgrades");
-    for (int launch=0;launch<3;++launch) {
+    for (int launch = 0; launch < 3; ++launch) {
         game::OriginalMenu menuAgain(root);
-        for(int frame=0;frame<360;++frame){
+        for (int frame = 0; frame < 360; ++frame) {
             menuAgain.tick(.05f);
-            check(menuAgain.top()!=nullptr,"Title menu vanished");
-            if(frame%10==0){
-                auto& image=menuAgain.render();
-                check(image.width==320&&image.height==480&&image.pixels.size()==320*480,"Invalid title framebuffer");
+            check(menuAgain.top() != nullptr, "Title menu vanished");
+            if (frame % 10 == 0) {
+                auto& image = menuAgain.render();
+                check(image.width == 320 && image.height == 480 && image.pixels.size() == 320 * 480,
+                      "Invalid title framebuffer");
             }
         }
     }
-    std::cout<<"Three original menu startups and 18 seconds per launch passed\n";
+    std::cout << "Three original menu startups and 18 seconds per launch passed\n";
 }
