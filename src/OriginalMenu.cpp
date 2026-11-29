@@ -93,9 +93,9 @@ namespace game {
                  [this](const Args&) -> Property { return double(progress_.character); });
             bind("getLocalizedText",
                  [this](const Args& a) -> Property { return strings_.getText(str(a, 0)); });
-            bind("fetchPortrait",[](const Args& a)->Property{
-                int index=std::clamp(num(a,0,1),1,5);
-                return "gfx/portraits/portrait_thing0"+std::to_string(index)+"_A.png";
+            bind("fetchPortrait", [](const Args& a) -> Property {
+                int index = std::clamp(num(a, 0, 1), 1, 5);
+                return "gfx/portraits/portrait_thing0" + std::to_string(index) + "_A.png";
             });
             bind("fetchWorldTarp", [](const Args& a) -> Property {
                 return "gfx/menus/world_select_0" + std::to_string(std::clamp(num(a, 0), 0, 2)) +

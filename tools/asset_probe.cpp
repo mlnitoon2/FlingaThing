@@ -69,8 +69,7 @@ int main(int argc, char** argv) {
             continue;
         auto expanded = menu.createTemplates(res::loadXML(file.path()));
         auto scan = [&](auto&& self, const res::XmlNode& n) -> void {
-            check(n.text.find("\"$text\"") == std::string::npos,
-                  "Unresolved animated button text");
+            check(n.text.find("\"$text\"") == std::string::npos, "Unresolved animated button text");
             for (auto& child : n.children)
                 self(self, child);
         };
