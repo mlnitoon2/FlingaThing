@@ -33,7 +33,7 @@ namespace game {
         bool start_ = false, music_ = true, sound_ = true, first_ = true;
         std::string musicRequest_, soundRequest_;
         sys::store::StoreData store_;
-        const sys::store::StoreItem* item(const std::string& group,int index) const;
-        int world_ = 0, character_=1;
+        const sys::store::StoreItem *item(const std::string &group, int index) const;
+        int world_ = 0, character_ = 1;
     };
 } // namespace game
