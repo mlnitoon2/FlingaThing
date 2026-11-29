@@ -10,6 +10,22 @@ android {
         versionName '1.0'
         ndk { abiFilters 'arm64-v8a' }
     }
+    signingConfigs {
+        if (System.getenv('FLING_KEYSTORE')) {
+            stable {
+                storeFile file(System.getenv('FLING_KEYSTORE'))
+                storePassword System.getenv('FLING_KEYSTORE_PASSWORD')
+                keyAlias 'flingathing'
+                keyPassword System.getenv('FLING_KEYSTORE_PASSWORD')
+                storeType 'PKCS12'
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            if (System.getenv('FLING_KEYSTORE')) signingConfig signingConfigs.stable
+        }
+    }
     sourceSets {
         main {
             assets.srcDirs = ['../../build/android-stage/assets']

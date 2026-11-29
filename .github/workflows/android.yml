@@ -1,0 +1,121 @@
+name: Android APK (ARM64)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md', 'docs/**', 'evidence/**', 'FlingaThing.apk', 'apk-signing-sha256.txt']
+permissions:
+  contents: write
+concurrency:
+  group: fling-apk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build/host -DFLING_USE_HYDRA=OFF -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build/host --parallel 4
+      - run: ctest --test-dir build/host --output-on-failure
+  apk:
+    needs: host
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: FlingaThing
+      - name: Stage original assets
+        working-directory: FlingaThing
+        run: python3 tools/stage_apk_assets.py assets.zip build/android-stage/assets
+      - uses: actions/checkout@v4
+        with:
+          repository: mlnitoon2/HydraLegacy
+          ref: 13ea9dafaa89d62ad6c4a421409a709224fc4528
+          token: ${{ secrets.HYDRA_REPO_TOKEN || github.token }}
+          path: HydraLegacy
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install SDK and NDK
+        shell: bash
+        run: |
+          set -eu
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then SDKMANAGER="$(command -v sdkmanager)"; fi
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+      - name: Compile native game and Hydra
+        working-directory: FlingaThing
+        run: |
+          "$ANDROID_HOME/cmake/3.22.1/bin/cmake" -S . -B build/android -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_HOME/ndk/28.2.13676358/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-23 -DANDROID_STL=c++_static \
+            -DFLING_USE_HYDRA=ON -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+          "$ANDROID_HOME/cmake/3.22.1/bin/cmake" --build build/android --target flingathing --parallel 4
+          mkdir -p build/android-stage/jniLibs/arm64-v8a
+          cp build/android/libflingathing.so build/android-stage/jniLibs/arm64-v8a/
+      - name: Configure stable signing if available
+        env:
+          KEYSTORE_B64: ${{ secrets.FLING_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.FLING_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ -n "$KEYSTORE_B64" && -n "$KEYSTORE_PASSWORD" ]]; then
+            umask 077
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fling.p12"
+            keytool -list -keystore "$RUNNER_TEMP/fling.p12" -storepass:env KEYSTORE_PASSWORD -alias flingathing >/dev/null
+            echo "FLING_KEYSTORE=$RUNNER_TEMP/fling.p12" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No stable signing key; artifact only."
+          fi
+      - name: Assemble APK
+        working-directory: FlingaThing/android
+        env:
+          FLING_KEYSTORE_PASSWORD: ${{ secrets.FLING_KEYSTORE_PASSWORD }}
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify APK and assets
+        working-directory: FlingaThing
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/FlingaThing.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs out/FlingaThing.apk | tee out/signing.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging out/FlingaThing.apk | tee out/manifest.txt
+          grep -F "package: name='com.bigbluebubble.flingathing'" out/manifest.txt
+          python3 - <<'PY'
+          import pathlib, zipfile, hashlib
+          stage=pathlib.Path('build/android-stage/assets')
+          with zipfile.ZipFile('out/FlingaThing.apk') as z:
+              assert 'lib/arm64-v8a/libflingathing.so' in z.namelist()
+              for p in stage.rglob('*'):
+                  if p.is_file():
+                      assert hashlib.sha256(z.read('assets/'+p.relative_to(stage).as_posix())).digest()==hashlib.sha256(p.read_bytes()).digest(), p
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlingaThing-APK
+          path: FlingaThing/out/
+          if-no-files-found: error
+      - name: Publish stable-signed APK
+        if: github.ref == 'refs/heads/main'
+        working-directory: FlingaThing
+        run: |
+          if [[ -z "${FLING_KEYSTORE:-}" ]]; then exit 0; fi
+          git fetch origin main
+          if [[ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD)" ]]; then exit 0; fi
+          fingerprint="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' out/signing.txt)"
+          test -n "$fingerprint"
+          if [[ -f apk-signing-sha256.txt ]]; then test "$fingerprint" = "$(cat apk-signing-sha256.txt)"; fi
+          printf '%s\n' "$fingerprint" > apk-signing-sha256.txt
+          cp out/FlingaThing.apk FlingaThing.apk
+          git add FlingaThing.apk apk-signing-sha256.txt
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Build: publish FlingaThing.apk'
+            git push origin HEAD:main
+          fi
