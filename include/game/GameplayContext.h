@@ -12,6 +12,7 @@ namespace game {
     struct CollectableEntity {
         Vec2 position;
         bool collected = false;
+        bool fruit = false;
     };
     class GameplayContext {
       public:
@@ -28,6 +29,7 @@ namespace game {
         int shots() const {
             return shots_;
         }
+        int fruitCollected() const { return fruitCollected_; }
         int score() const {
             return score_;
         }
@@ -44,7 +46,7 @@ namespace game {
         std::uint32_t rng_ = 1;
         PlayerEntity player_;
         std::vector<CollectableEntity> bubbles_;
-        int shots_ = 10, score_ = 0, level_ = 1;
+        int shots_ = 10, score_ = 0, level_ = 1, fruitCollected_ = 0;
         float accumulator_ = 0;
     };
 } // namespace game

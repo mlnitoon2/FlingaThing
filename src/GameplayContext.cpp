@@ -9,6 +9,7 @@ namespace game {
         rng_ = seed ? seed : 1;
         shots_ = 10 + std::clamp(extraShots, 0, 5);
         score_ = 0;
+        fruitCollected_=0;
         level_ = 1;
         accumulator_ = 0;
         player_ = PlayerEntity{};
@@ -24,7 +25,7 @@ namespace game {
             for (int col = 0; col < 4; ++col)
                 bubbles_.push_back({{45.f + col * 75.f + (next() - .5f) * 22.f,
                                      85.f + row * 65.f + (next() - .5f) * 24.f},
-                                    false});
+                                    false, (row*4+col+level_)%7==0});
     }
     bool GameplayContext::fling(Vec2 pull) {
         if (player_.flying || shots_ <= 0 || !std::isfinite(pull.x) || !std::isfinite(pull.y))
@@ -71,7 +72,8 @@ namespace game {
         for (auto &b : bubbles_)
             if (!b.collected && std::hypot(p.x - b.position.x, p.y - b.position.y) < 29.f) {
                 b.collected = true;
-                score_ += 10;
+                score_ += b.fruit ? 20 : 10;
+                if(b.fruit)++fruitCollected_;
             }
         if (std::all_of(bubbles_.begin(), bubbles_.end(),
                         [](const auto &b) { return b.collected; })) {

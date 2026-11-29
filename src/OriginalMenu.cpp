@@ -167,6 +167,12 @@ namespace game {
                 save();
                 return {};
             });
+            bind("getHunger",[this](const Args& a)->Property{return double(progress_.hunger[std::clamp(num(a,0),0,4)]);});
+            bind("loadFeedingGround",[this](const Args& a)->Property{
+                int index=std::clamp(num(a,0,progress_.lastFed-1),0,4);
+                if(!owns(item("character",index)))return {};
+                feedCharacter_=index;feedRequested_=true;progress_.lastFed=index+1;save();return {};
+            });
             bind("getTotalFruit",
                  [this](const Args &) -> Property { return double(progress_.fruit); });
             // Discontinued external integrations remain unavailable, not simulated.
@@ -274,6 +280,18 @@ namespace game {
             ++count;
         return std::clamp(count, 0, 5);
     }
+    bool OriginalMenu::takeFeed(){return std::exchange(feedRequested_,false);}
+    bool OriginalMenu::feedingAvailable() const{return progress_.fruit>0&&progress_.hunger[feedCharacter_]<50;}
+    bool OriginalMenu::feed(){
+        auto old=progress_;
+        if(!progress_.feed(feedCharacter_))return false;
+        try{save();return true;}catch(...){progress_=std::move(old);return false;}
+    }
+    void OriginalMenu::creditFruit(int count){
+        auto old=progress_;progress_.addFruit(count);
+        try{save();}catch(...){progress_=std::move(old);throw;}
+    }
+    void OriginalMenu::finishFeed(){title();}
     void OriginalMenu::save() {
         progress_.save(savePath_);
     }

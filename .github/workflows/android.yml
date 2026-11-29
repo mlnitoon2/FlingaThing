@@ -90,7 +90,9 @@ jobs:
           set -eu
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           if [[ ! -x "$SDKMANAGER" ]]; then SDKMANAGER="$(command -v sdkmanager)"; fi
+          set +o pipefail
           yes | "$SDKMANAGER" --licenses >/dev/null
+          set -o pipefail
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
       - name: Verify original menu resources with Hydra
         working-directory: FlingaThing
@@ -125,13 +127,17 @@ jobs:
             printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fling.p12"
             keytool -list -keystore "$RUNNER_TEMP/fling.p12" -storepass:env KEYSTORE_PASSWORD -alias flingathing >/dev/null
             echo "FLING_KEYSTORE=$RUNNER_TEMP/fling.p12" >> "$GITHUB_ENV"
+          elif [[ -n "$KEYSTORE_B64" || -n "$KEYSTORE_PASSWORD" ]]; then
+            echo "::error::Both FLING_KEYSTORE_B64 and FLING_KEYSTORE_PASSWORD are required."
+            exit 1
           else
-            echo "::warning::No stable signing key; artifact only."
+            echo "::warning::No stable signing key; test artifact only, do not install if you need in-place updates."
           fi
       - name: Assemble APK
         working-directory: FlingaThing/android
         env:
           FLING_KEYSTORE_PASSWORD: ${{ secrets.FLING_KEYSTORE_PASSWORD }}
+          FLING_VERSION_CODE: ${{ github.run_number }}
         run: gradle --no-daemon :app:assembleDebug
       - name: Verify APK and assets
         working-directory: FlingaThing

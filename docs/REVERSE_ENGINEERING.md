@@ -50,3 +50,7 @@ The early localization format uses a 287-entry DJB2 (seed 5381) hash directory w
 ## Pass 5
 
 The original Lua uses zero-based item indices and a one-based character argument for loadGame. The original store contains 5 characters, 3 worlds, 4 power-up chains (15 upgrade records) and 5 real-money star packs. Local star purchases debit the decoded price, reject duplicates and enforce prerequisite order by selecting the first unowned node in the chain. The final tier is reported as owned. Extra lives map to 10–15 starting shots, as documented in the original localization. The new portable FLING_PROGRESS 1 save stores ownership, currency, audio preferences and selections; it is not recovered iOS serialization. Real-money billing and discontinued social rewards are unavailable. The gameplay preview uses the chosen character texture and world-specific music, but not the original world geometry. Star/fruit earning and feeding are not yet connected.
+
+## Pass 6
+
+Original feeding menu scripts reference getTotalFruit, getHunger (cap 50), setLastFedChar and loadFeedingGround. The original localization confirms fruit is collected in gameplay, then fed to earn stars. The first implementation connects these callbacks to a portable save and a temporary feeding screen using original portrait and fruit art. Fruit spawning, score and star conversion are provisional rather than recovered constants. Full FeedingContext physics, bubble feeding, original feeding animation and the original save ABI are still incomplete.

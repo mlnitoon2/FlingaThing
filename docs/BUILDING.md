@@ -23,3 +23,7 @@ Run `python tools/prepare_browser_upload.py path/to/original.ipa` and upload the
 ### Private Hydra checkout
 
 The Pass 4 workflow received HTTP 403 from GitHub during checkout. The token must be stored in **FlingaThing → Settings → Secrets and variables → Actions → Repository secrets** as HYDRA_REPO_TOKEN, and must have Contents: Read on the private HydraLegacy repository. The new preflight distinguishes an absent secret from a rejected token. Do not paste the token into chats or repository files.
+
+### In-place APK updates
+
+Keep applicationId com.bigbluebubble.flingathing and use the same private signing key across builds. CI uses the workflow run number as versionCode and checks the certificate fingerprint before publishing. Set FLING_KEYSTORE_B64 and FLING_KEYSTORE_PASSWORD in repository Actions secrets (use tools/create_signing_key.ps1 on Windows if you do not already have a key). Keep a private backup. Never commit a private signing key. Unconfigured builds are disposable debug artifacts, not upgrade-compatible releases. An already-installed APK signed with another key cannot be updated using a new key. If a compatible existing key is available, reuse it rather than generating another.
