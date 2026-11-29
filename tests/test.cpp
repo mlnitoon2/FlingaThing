@@ -74,17 +74,25 @@ int main() {
         rejected = true;
     }
     check(rejected);
-    auto file=std::filesystem::temp_directory_path()/"fling-progress-test.txt";
+    auto file = std::filesystem::temp_directory_path() / "fling-progress-test.txt";
     std::filesystem::remove(file);
     game::PlayerProgress progress;
-    check(!progress.buy("dongle",50)&&progress.stars==0);
-    progress.stars=100;check(progress.buy("dongle",50)&&progress.stars==50);
-    check(!progress.buy("dongle",50)&&!progress.buy("bad",-1));
-    progress.character=2;progress.first=false;progress.music=false;
+    check(!progress.buy("dongle", 50) && progress.stars == 0);
+    progress.stars = 100;
+    check(progress.buy("dongle", 50) && progress.stars == 50);
+    check(!progress.buy("dongle", 50) && !progress.buy("bad", -1));
+    progress.character = 2;
+    progress.first = false;
+    progress.music = false;
     progress.save(file);
-    game::PlayerProgress loaded;check(loaded.load(file)&&loaded.owns("dongle")&&loaded.stars==50&&loaded.character==2&&!loaded.first&&!loaded.music);
-    {std::ofstream bad(file);bad<<"FLING_PROGRESS 1\n-99 1 0 1 0 1 1 1 0\n";}
-    check(!loaded.load(file)&&loaded.stars==50);
+    game::PlayerProgress loaded;
+    check(loaded.load(file) && loaded.owns("dongle") && loaded.stars == 50 &&
+          loaded.character == 2 && !loaded.first && !loaded.music);
+    {
+        std::ofstream bad(file);
+        bad << "FLING_PROGRESS 1\n-99 1 0 1 0 1 1 1 0\n";
+    }
+    check(!loaded.load(file) && loaded.stars == 50);
     std::filesystem::remove(file);
     std::cout << "Pass 1 behavior checks passed\n";
 }

@@ -19,11 +19,17 @@ namespace game {
         bool soundOn() const {
             return progress_.sound;
         }
-        int character() const { return progress_.character; }
-        int world() const { return progress_.world; }
+        int character() const {
+            return progress_.character;
+        }
+        int world() const {
+            return progress_.world;
+        }
         int extraShots() const;
-        const PlayerProgress& progress() const { return progress_; }
-        bool buy(const std::string& group,int index);
+        const PlayerProgress &progress() const {
+            return progress_;
+        }
+        bool buy(const std::string &group, int index);
         void save();
         std::string takeMusic();
         std::string takeSound();
@@ -43,8 +49,8 @@ namespace game {
         std::string musicRequest_, soundRequest_;
         sys::store::StoreData store_;
         const sys::store::StoreItem *item(const std::string &group, int index) const;
-        bool owns(const sys::store::StoreItem* item) const;
-        const sys::store::StoreItem* nextItem(const std::string& group,int index) const;
-        int returnChar_=0,returnPup_=0,returnWorld_=0;
+        bool owns(const sys::store::StoreItem *item) const;
+        const sys::store::StoreItem *nextItem(const std::string &group, int index) const;
+        int returnChar_ = 0, returnPup_ = 0, returnWorld_ = 0;
     };
 } // namespace game

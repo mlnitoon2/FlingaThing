@@ -30,11 +30,15 @@ namespace game {
         } catch (const std::exception &) {
         }
         store_ = sys::store::StoreData::load(root / "xml_bin/store_def.bin");
-        savePath_=root.parent_path()/"fling-progress-v1.txt";
-        for(const auto& c:store_.currency)if(c.name=="stars")progress_.stars=std::max(0,c.initialAmount);
+        savePath_ = root.parent_path() / "fling-progress-v1.txt";
+        for (const auto &c : store_.currency)
+            if (c.name == "stars")
+                progress_.stars = std::max(0, c.initialAmount);
         progress_.load(savePath_);
-        if(!owns(item("character",progress_.character-1)))progress_.character=1;
-        if(!owns(item("world",progress_.world)))progress_.world=0;
+        if (!owns(item("character", progress_.character - 1)))
+            progress_.character = 1;
+        if (!owns(item("world", progress_.world)))
+            progress_.world = 0;
         menu_.resize(320, 480);
         menu_.configure = [this](auto &m) {
             m.localizeText = [this](const std::string &key) { return strings_.getText(key); };
@@ -71,13 +75,16 @@ namespace game {
             bind("fetchMenuBackground", [](const Args &a) -> Property {
                 return "gfx/menus/menu_BG0" + std::to_string(std::clamp(num(a, 0), 0, 2)) + ".png";
             });
-            bind("lastPlayedWorld", [this](const Args &) -> Property { return double(progress_.world); });
+            bind("lastPlayedWorld",
+                 [this](const Args &) -> Property { return double(progress_.world); });
             bind("setLastPlayedWorld", [this](const Args &a) -> Property {
-                int world=std::clamp(num(a,0),0,2);
-                if(owns(item("world",world)))progress_.world=world;
+                int world = std::clamp(num(a, 0), 0, 2);
+                if (owns(item("world", world)))
+                    progress_.world = world;
                 return {};
             });
-            bind("lastPlayedChar", [this](const Args &) -> Property { return double(progress_.character); });
+            bind("lastPlayedChar",
+                 [this](const Args &) -> Property { return double(progress_.character); });
             bind("getLocalizedText",
                  [this](const Args &a) -> Property { return strings_.getText(str(a, 0)); });
             bind("fetchWorldTarp", [](const Args &a) -> Property {
@@ -102,18 +109,23 @@ namespace game {
                  [](const Args &) -> Property { return std::string("font_main_suckies"); });
             bind("getTextFont",
                  [](const Args &) -> Property { return std::string("font_main_suckies"); });
-            bind("isFirstPlay", [this](const Args &) -> Property { return progress_.first ? 1. : 0.; });
+            bind("isFirstPlay",
+                 [this](const Args &) -> Property { return progress_.first ? 1. : 0.; });
             bind("loadGame", [this](const Args &a) -> Property {
-                int character=std::clamp(num(a,0,1),1,5),world=std::clamp(num(a,1),0,2);
-                if(!owns(item("character",character-1))||!owns(item("world",world)))return {};
-                progress_.character=character;progress_.world=world;
+                int character = std::clamp(num(a, 0, 1), 1, 5), world = std::clamp(num(a, 1), 0, 2);
+                if (!owns(item("character", character - 1)) || !owns(item("world", world)))
+                    return {};
+                progress_.character = character;
+                progress_.world = world;
                 start_ = true;
                 progress_.first = false;
                 save();
                 return {};
             });
-            bind("isMusicOn", [this](const Args &) -> Property { return progress_.music ? 1. : 0.; });
-            bind("isSoundOn", [this](const Args &) -> Property { return progress_.sound ? 1. : 0.; });
+            bind("isMusicOn",
+                 [this](const Args &) -> Property { return progress_.music ? 1. : 0.; });
+            bind("isSoundOn",
+                 [this](const Args &) -> Property { return progress_.sound ? 1. : 0.; });
             bind("pressedMusicButton", [this](const Args &) -> Property {
                 progress_.music = !progress_.music;
                 if (progress_.music)
@@ -129,56 +141,96 @@ namespace game {
                 progress_.first = true;
                 return {};
             });
-            bind("saveGame",[this](const Args&)->Property{save();return {};});
-            bind("setReturnChar",[this](const Args& a)->Property{returnChar_=std::clamp(num(a,0),0,4);return {};});
-            bind("setReturnPup",[this](const Args& a)->Property{returnPup_=std::clamp(num(a,0),0,3);return {};});
-            bind("setReturnWorld",[this](const Args& a)->Property{returnWorld_=std::clamp(num(a,0),0,2);return {};});
-            bind("returnChar",[this](const Args&)->Property{return double(returnChar_);});
-            bind("returnPup",[this](const Args&)->Property{return double(returnPup_);});
-            bind("returnWorld",[this](const Args&)->Property{return double(returnWorld_);});
-            bind("lastFedChar",[this](const Args&)->Property{return double(progress_.lastFed);});
-            bind("setLastFedChar",[this](const Args& a)->Property{progress_.lastFed=std::clamp(num(a,0,1),1,5);save();return {};});
-            bind("getTotalFruit",[this](const Args&)->Property{return double(progress_.fruit);});
+            bind("saveGame", [this](const Args &) -> Property {
+                save();
+                return {};
+            });
+            bind("setReturnChar", [this](const Args &a) -> Property {
+                returnChar_ = std::clamp(num(a, 0), 0, 4);
+                return {};
+            });
+            bind("setReturnPup", [this](const Args &a) -> Property {
+                returnPup_ = std::clamp(num(a, 0), 0, 3);
+                return {};
+            });
+            bind("setReturnWorld", [this](const Args &a) -> Property {
+                returnWorld_ = std::clamp(num(a, 0), 0, 2);
+                return {};
+            });
+            bind("returnChar", [this](const Args &) -> Property { return double(returnChar_); });
+            bind("returnPup", [this](const Args &) -> Property { return double(returnPup_); });
+            bind("returnWorld", [this](const Args &) -> Property { return double(returnWorld_); });
+            bind("lastFedChar",
+                 [this](const Args &) -> Property { return double(progress_.lastFed); });
+            bind("setLastFedChar", [this](const Args &a) -> Property {
+                progress_.lastFed = std::clamp(num(a, 0, 1), 1, 5);
+                save();
+                return {};
+            });
+            bind("getTotalFruit",
+                 [this](const Args &) -> Property { return double(progress_.fruit); });
             // Discontinued external integrations remain unavailable, not simulated.
-            for(auto name:{"sendFlurryEvent","followingOnTwitter","likedOnFacebook","ratedGame","onMailingList","hasMailedFriend","facebookLike","twitterFollow","rateGame","mailFriend","mailingList"})
-                bind(name,[](const Args&)->Property{return 0.;});
+            for (auto name : {"sendFlurryEvent", "followingOnTwitter", "likedOnFacebook",
+                              "ratedGame", "onMailingList", "hasMailedFriend", "facebookLike",
+                              "twitterFollow", "rateGame", "mailFriend", "mailingList"})
+                bind(name, [](const Args &) -> Property { return 0.; });
             bind("getCurrency", [this](const Args &a) -> Property {
-                if(str(a,0)=="stars")return double(progress_.stars);
+                if (str(a, 0) == "stars")
+                    return double(progress_.stars);
                 return 0.;
             });
             bind("haveItem", [this](const Args &a) -> Property {
                 auto *v = item(str(a, 0), num(a, 1, -1));
-                return v && !nextItem(str(a,0),num(a,1,-1)) ? 1. : 0.;
+                return v && !nextItem(str(a, 0), num(a, 1, -1)) ? 1. : 0.;
             });
             bind("itemPrice", [this](const Args &a) -> Property {
                 auto *v = nextItem(str(a, 0), num(a, 1, -1));
-                if(!v)v=item(str(a,0),num(a,1,-1));
+                if (!v)
+                    v = item(str(a, 0), num(a, 1, -1));
                 return v ? double(v->price) : 0.;
             });
             bind("itemTitle", [this](const Args &a) -> Property {
                 auto *v = nextItem(str(a, 0), num(a, 1, -1));
-                if(!v)v=item(str(a,0),num(a,1,-1));
+                if (!v)
+                    v = item(str(a, 0), num(a, 1, -1));
                 return v ? strings_.getText(v->title) : std::string{};
             });
             bind("itemDesc", [this](const Args &a) -> Property {
                 auto *v = nextItem(str(a, 0), num(a, 1, -1));
-                if(!v)v=item(str(a,0),num(a,1,-1));
+                if (!v)
+                    v = item(str(a, 0), num(a, 1, -1));
                 return v ? strings_.getText(v->desc) : std::string{};
             });
-            bind("buyItem",[this](const Args& a)->Property{return buy(str(a,0),num(a,1,-1))?1.:0.;});
-            bind("canBeBought",[this](const Args& a)->Property{
-                auto g=store_.GetGroup(str(a,0));auto v=nextItem(str(a,0),num(a,1,-1));
-                return g&&g->currency=="stars"&&v&&v->price>=0&&progress_.stars>=v->price?1.:0.;
+            bind("buyItem", [this](const Args &a) -> Property {
+                return buy(str(a, 0), num(a, 1, -1)) ? 1. : 0.;
             });
-            bind("itemAnim",[this](const Args& a)->Property{
-                auto v=nextItem(str(a,0),num(a,1,-1));if(!v)v=item(str(a,0),num(a,1,-1));return v?v->anim:std::string{};
+            bind("canBeBought", [this](const Args &a) -> Property {
+                auto g = store_.GetGroup(str(a, 0));
+                auto v = nextItem(str(a, 0), num(a, 1, -1));
+                return g && g->currency == "stars" && v && v->price >= 0 &&
+                               progress_.stars >= v->price
+                           ? 1.
+                           : 0.;
             });
-            bind("itemAnimFrame",[this](const Args& a)->Property{
-                auto v=nextItem(str(a,0),num(a,1,-1));if(!v)v=item(str(a,0),num(a,1,-1));return v?double(v->frame):0.;
+            bind("itemAnim", [this](const Args &a) -> Property {
+                auto v = nextItem(str(a, 0), num(a, 1, -1));
+                if (!v)
+                    v = item(str(a, 0), num(a, 1, -1));
+                return v ? v->anim : std::string{};
             });
-            bind("itemRealPrice",[this](const Args& a)->Property{
-                auto v=item(str(a,0),num(a,1,-1));if(!v)return std::string{};
-                std::ostringstream price;price<<"$"<<std::fixed<<std::setprecision(2)<<v->price/100.0;return price.str();
+            bind("itemAnimFrame", [this](const Args &a) -> Property {
+                auto v = nextItem(str(a, 0), num(a, 1, -1));
+                if (!v)
+                    v = item(str(a, 0), num(a, 1, -1));
+                return v ? double(v->frame) : 0.;
+            });
+            bind("itemRealPrice", [this](const Args &a) -> Property {
+                auto v = item(str(a, 0), num(a, 1, -1));
+                if (!v)
+                    return std::string{};
+                std::ostringstream price;
+                price << "$" << std::fixed << std::setprecision(2) << v->price / 100.0;
+                return price.str();
             });
             bind("fetchAnnouncement", [](const Args &) -> Property { return std::string{}; });
             bind("fetchAnnouncementLink", [](const Args &) -> Property { return std::string{}; });
@@ -193,28 +245,41 @@ namespace game {
         return g && index >= 0 && size_t(index) < g->item.size() ? &g->item[size_t(index)]
                                                                  : nullptr;
     }
-    bool OriginalMenu::owns(const sys::store::StoreItem* v) const {
-        return v&&(v->purchased>0||progress_.owns(v->name));
+    bool OriginalMenu::owns(const sys::store::StoreItem *v) const {
+        return v && (v->purchased > 0 || progress_.owns(v->name));
     }
-    const sys::store::StoreItem* OriginalMenu::nextItem(const std::string& group,int index) const {
-        auto* v=item(group,index);
-        while(v&&owns(v))v=v->item.empty()?nullptr:&v->item.front();
+    const sys::store::StoreItem *OriginalMenu::nextItem(const std::string &group, int index) const {
+        auto *v = item(group, index);
+        while (v && owns(v))
+            v = v->item.empty() ? nullptr : &v->item.front();
         return v;
     }
-    bool OriginalMenu::buy(const std::string& group,int index) {
-        auto* g=store_.GetGroup(group);auto* v=nextItem(group,index);
-        if(!g||g->currency!="stars"||!v||v->max!=1)return false;
-        auto previous=progress_;
-        if(!progress_.buy(v->name,v->price))return false;
-        try{save();}catch(...){progress_=std::move(previous);return false;}
+    bool OriginalMenu::buy(const std::string &group, int index) {
+        auto *g = store_.GetGroup(group);
+        auto *v = nextItem(group, index);
+        if (!g || g->currency != "stars" || !v || v->max != 1)
+            return false;
+        auto previous = progress_;
+        if (!progress_.buy(v->name, v->price))
+            return false;
+        try {
+            save();
+        } catch (...) {
+            progress_ = std::move(previous);
+            return false;
+        }
         return true;
     }
     int OriginalMenu::extraShots() const {
-        int count=0;
-        for(auto* v=item("powerup",3);v&&owns(v);v=v->item.empty()?nullptr:&v->item.front())++count;
-        return std::clamp(count,0,5);
+        int count = 0;
+        for (auto *v = item("powerup", 3); v && owns(v);
+             v = v->item.empty() ? nullptr : &v->item.front())
+            ++count;
+        return std::clamp(count, 0, 5);
     }
-    void OriginalMenu::save(){progress_.save(savePath_);}
+    void OriginalMenu::save() {
+        progress_.save(savePath_);
+    }
     void OriginalMenu::title() {
         menu_.loadMenuFromXml("suckies_title_screen");
         if (!menu_.top())
