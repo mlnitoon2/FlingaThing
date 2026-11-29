@@ -11,6 +11,8 @@ import java.nio.charset.StandardCharsets;
 public final class FlingActivity extends Activity {
     static { System.loadLibrary("flingathing"); }
     static native void reset(int seed);
+    static native void resetWithUpgrades(int seed,int extra);
+    static native int[] originalSelection();
     static native boolean fling(float x,float y);
     static native float[] frame(float dt);
     static native int[] cell(String xml,String name);
@@ -56,7 +58,7 @@ public final class FlingActivity extends Activity {
     private void playEffect(String path){
         if(path.isEmpty())return;
         if(effect!=null){effect.release();effect=null;}
-        try(AssetFileDescriptor a=getAssets().openFd(path)){
+        try(AssetFileDescriptor a=getAssets().openFd(path.endsWith(".wav")?path:path+".wav")){
             effect=new MediaPlayer();effect.setDataSource(a.getFileDescriptor(),a.getStartOffset(),a.getLength());
             effect.prepare();effect.start();
         }catch(Exception e){if(effect!=null)effect.release();effect=null;}
@@ -68,7 +70,7 @@ public final class FlingActivity extends Activity {
     private void immersive(){getWindow().getDecorView().setSystemUiVisibility(5894);}
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)immersive();}
     @Override protected void onPause(){super.onPause();if(music!=null)music.pause();if(game!=null)game.active=false;}
-    @Override protected void onResume(){super.onResume();if(game!=null){game.active=true;game.last=0;game.invalidate();}if(music!=null)music.start();}
+    @Override protected void onResume(){super.onResume();if(game!=null){game.active=true;game.last=0;game.invalidate();}if(music!=null&&(game==null||!game.useOriginal||originalMusicOn()))music.start();}
     @Override protected void onDestroy(){if(music!=null){music.release();music=null;}if(effect!=null){effect.release();effect=null;}super.onDestroy();}
     @Override public void onBackPressed(){if(game!=null&&game.playing){game.playing=false;if(game.useOriginal)originalTitle();playMusic("menu_music");game.invalidate();}else if(game!=null&&game.useOriginal){originalMenuTouch(4,0,0);game.invalidate();}else super.onBackPressed();}
     private void playMusic(String name){
@@ -91,8 +93,9 @@ public final class FlingActivity extends Activity {
     private final class GameView extends View {
         final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         final Bitmap bg=bitmap("gfx/menus/menu_BG00.png"), title=bitmap("gfx/menus/title01.png"),
-              player=bitmap("gfx/thing/thing01_sheet.png"), bubble=bitmap("gfx/bubble_particle.png"),
+              bubble=bitmap("gfx/bubble_particle.png"),
               atlas=bitmap("gfx/gameSprites1.png");
+        Bitmap player=bitmap("gfx/thing/thing01_sheet.png"),gameBackground=bg;
         final int[] pauseCell=cell(string("xml_resources/gameSprites1.xml"),"pause01.png");
         final String[] titlePaths=loadTitle(bytes("xml_bin/movingtitle.bin"));
         final Bitmap[] titleLayers=loadTitleLayers();
@@ -117,11 +120,21 @@ public final class FlingActivity extends Activity {
         GameView(){super(FlingActivity.this);reset(1);loadPlayerAnimations(bytes("xml_bin/player_sprite_anim.bin"));state=frame(0);playMusic("menu_music");}
         void image(Canvas c,Bitmap b,Rect source,float x,float y,float w,float h){if(b!=null)c.drawBitmap(b,source,new RectF(x,y,x+w,y+h),p);}
         void text(Canvas c,String s,float x,float y,float size){p.setColor(Color.WHITE);p.setTextSize(size);p.setTypeface(Typeface.DEFAULT_BOLD);p.setShadowLayer(2,1,1,Color.BLACK);c.drawText(s,x,y,p);p.clearShadowLayer();}
-        void start(){reset((int)System.nanoTime());state=frame(0);playing=true;paused=false;last=0;animationTime=0;playMusic("music");invalidate();}
+        void start(){
+            int[] selected=useOriginal?originalSelection():new int[]{1,0,0};
+            resetWithUpgrades((int)System.nanoTime(),selected[2]);
+            Bitmap sprite=bitmap("gfx/thing/thing0"+selected[0]+"_sheet.png");
+            if(sprite!=null)player=sprite;
+            gameBackground=bitmap("gfx/menus/menu_BG0"+selected[1]+".png");
+            state=frame(0);playing=true;paused=false;last=0;animationTime=0;
+            if(!useOriginal||originalMusicOn())playMusic(new String[]{"music","cave_music","last_world_music"}[selected[1]]);
+            else if(music!=null)music.pause();
+            invalidate();
+        }
         @Override protected void onDraw(Canvas c){
             c.drawColor(Color.BLACK);scale=Math.min(getWidth()/320f,getHeight()/480f);ox=(getWidth()-320*scale)/2;oy=(getHeight()-480*scale)/2;
             c.save();c.translate(ox,oy);c.scale(scale,scale);c.clipRect(0,0,320,480);
-            image(c,bg,null,0,0,320,480);
+            image(c,playing?gameBackground:bg,null,0,0,320,480);
             if(!playing&&useOriginal){
                 long now=System.nanoTime();
                 float dt=last==0?0:Math.min(.1f,(now-last)/1e9f);last=now;

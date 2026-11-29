@@ -239,3 +239,12 @@ Java_com_bigbluebubble_flingathing_FlingActivity_originalTitle(JNIEnv *, jclass)
         __android_log_print(ANDROID_LOG_ERROR, "FlingMenu", "%s", e.what());
     }
 }
+
+extern "C" JNIEXPORT jintArray JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_originalSelection(JNIEnv* env,jclass){
+    jint values[]={1,0,0};
+    if(originalMenu){values[0]=originalMenu->character();values[1]=originalMenu->world();values[2]=originalMenu->extraShots();}
+    auto out=env->NewIntArray(3);if(out)env->SetIntArrayRegion(out,0,3,values);return out;
+}
+extern "C" JNIEXPORT void JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_resetWithUpgrades(JNIEnv*,jclass,jint seed,jint extra){
+    context.reset(static_cast<unsigned>(seed),extra);
+}

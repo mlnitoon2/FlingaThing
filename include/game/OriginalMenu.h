@@ -2,6 +2,7 @@
 #include "sys/menu_redux/MenuReduxContext.h"
 #include "sys/gfx/Gfx.h"
 #include "sys/store/StoreData.h"
+#include "game/PlayerProgress.h"
 #include <filesystem>
 #include <string>
 namespace game {
@@ -13,11 +14,17 @@ namespace game {
         void touch(int action, float x, float y);
         bool takeStart();
         bool musicOn() const {
-            return music_;
+            return progress_.music;
         }
         bool soundOn() const {
-            return sound_;
+            return progress_.sound;
         }
+        int character() const { return progress_.character; }
+        int world() const { return progress_.world; }
+        int extraShots() const;
+        const PlayerProgress& progress() const { return progress_; }
+        bool buy(const std::string& group,int index);
+        void save();
         std::string takeMusic();
         std::string takeSound();
         const sys::gfx::Image &render();
@@ -30,10 +37,14 @@ namespace game {
         sys::menu_redux::MenuReduxContext menu_;
         sys::gfx::GfxManager gfx_;
         sys::gfx::Image image_{320, 480, {0, 0, 0, 255}};
-        bool start_ = false, music_ = true, sound_ = true, first_ = true;
+        bool start_ = false;
+        PlayerProgress progress_;
+        std::filesystem::path savePath_;
         std::string musicRequest_, soundRequest_;
         sys::store::StoreData store_;
         const sys::store::StoreItem *item(const std::string &group, int index) const;
-        int world_ = 0, character_ = 1;
+        bool owns(const sys::store::StoreItem* item) const;
+        const sys::store::StoreItem* nextItem(const std::string& group,int index) const;
+        int returnChar_=0,returnPup_=0,returnWorld_=0;
     };
 } // namespace game
