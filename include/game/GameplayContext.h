@@ -9,6 +9,7 @@ namespace game {
     struct PlayerEntity {
         Vec2 position{160, 420}, velocity{};
         bool flying = false;
+        bool climbing = false;
     };
     struct CollectableEntity {
         Vec2 position;
@@ -29,6 +30,8 @@ namespace game {
             return scrollProgress_;
         }
         bool fling(Vec2 pull);
+        bool platformAvailable() const { return platformAvailable_; }
+        Vec2 platform() const { return platform_; }
         void update(float elapsed);
         const PlayerEntity &player() const {
             return player_;
@@ -49,7 +52,7 @@ namespace game {
             return level_;
         }
         bool gameOver() const {
-            return shots_ == 0 && !player_.flying;
+            return shots_ == 0 && !player_.flying && !player_.climbing;
         }
 
       private:
@@ -61,6 +64,8 @@ namespace game {
         int shots_ = 10, score_ = 0, level_ = 1, fruitCollected_ = 0;
         float accumulator_ = 0;
         LevelData worldData_;
+        Vec2 platform_{};
+        bool platformAvailable_=false;
         float cameraOffset_ = 0, scrollProgress_ = 1;
     };
 } // namespace game

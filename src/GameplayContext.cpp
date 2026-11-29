@@ -23,11 +23,17 @@ namespace game {
     }
     void GameplayContext::populate() {
         bubbles_.clear();
+        platformAvailable_=false;
         auto next = [&]() {
             rng_ = 1664525u * rng_ + 1013904223u;
             return float(rng_ >> 8) / 16777216.f;
         };
         if (!worldData_.patterns.empty()) {
+            if(!worldData_.points.empty()){
+                const auto& point=worldData_.points[(size_t(level_-1)+4)%worldData_.points.size()];
+                platform_={std::clamp(point.x,60.f,260.f),std::clamp(point.y,90.f,300.f)};
+                platformAvailable_=true;
+            }
             const auto &pattern =
                 worldData_.patterns[std::min(size_t(level_ - 1), worldData_.patterns.size() - 1)];
             for (const auto &p : pattern)
@@ -49,7 +55,7 @@ namespace game {
                                     (row * 4 + col + level_) % 7 == 0});
     }
     bool GameplayContext::fling(Vec2 pull) {
-        if (scrollProgress_ < 1 || player_.flying || shots_ <= 0 || !std::isfinite(pull.x) ||
+        if (scrollProgress_ < 1 || player_.flying || (shots_ <= 0 && !player_.climbing) || !std::isfinite(pull.x) ||
             !std::isfinite(pull.y))
             return false;
         float length = std::hypot(pull.x, pull.y);
@@ -58,7 +64,7 @@ namespace game {
         float scale = std::min(length, 100.f) / length;
         player_.velocity = {-pull.x * scale * 8.f, -pull.y * scale * 10.f};
         player_.flying = true;
-        --shots_;
+        if(player_.climbing){player_.climbing=false;platformAvailable_=false;}else --shots_;
         return true;
     }
     void GameplayContext::update(float elapsed) {
@@ -93,6 +99,7 @@ namespace game {
             return;
         auto &p = player_.position;
         auto &v = player_.velocity;
+        const float prevY=p.y;
         v.y += 650.f * dt;
         p.x += v.x * dt;
         p.y += v.y * dt;
@@ -117,6 +124,10 @@ namespace game {
                     ++fruitCollected_;
             }
 
+        if(platformAvailable_ && v.y>0 && prevY<=platform_.y-24 && p.y>=platform_.y-24 && std::abs(p.x-platform_.x)<50){
+            p.y=platform_.y-24;v={};player_.flying=false;player_.climbing=true;
+            return;
+        }
         if (p.y >= 420 && v.y >= 0) {
             p.y = 420;
             v = {};

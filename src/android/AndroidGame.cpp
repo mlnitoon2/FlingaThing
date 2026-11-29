@@ -1,5 +1,6 @@
 #include <jni.h>
 #include "game/GameplayContext.h"
+#include <algorithm>
 #include "game/OriginalAssets.h"
 #include <vector>
 #include <string>
@@ -21,7 +22,7 @@ Java_com_bigbluebubble_flingathing_FlingActivity_frame(JNIEnv *env, jclass, jflo
     std::vector<float> values = {
         p.position.x,           p.position.y,           float(context.shots()),
         float(context.score()), float(context.level()), float(context.gameOver()),
-        float(p.flying),        context.cameraOffset(), context.scrollProgress()};
+        float(p.flying), context.cameraOffset(), context.scrollProgress(), float(p.climbing), float(context.platformAvailable()), context.platform().x, context.platform().y};
     for (auto &b : context.bubbles())
         if (!b.collected) {
             values.push_back(b.position.x);
@@ -79,10 +80,11 @@ Java_com_bigbluebubble_flingathing_FlingActivity_loadPlayerAnimations(JNIEnv *en
     }
 }
 extern "C" JNIEXPORT jintArray JNICALL
-Java_com_bigbluebubble_flingathing_FlingActivity_playerFrame(JNIEnv *env, jclass, jfloat seconds) {
+Java_com_bigbluebubble_flingathing_FlingActivity_playerFrame(JNIEnv *env, jclass, jfloat seconds, jint group) {
     if (playerAnimations.empty())
         return nullptr;
-    const auto &f = playerAnimations.front().frameAt(seconds, true);
+    const auto &animation=playerAnimations[std::clamp(group,0,int(playerAnimations.size()-1))];
+    const auto &f=animation.frameAt(seconds,animation.flag!=0);
     jint r[] = {jint(f.left), jint(f.top), jint(f.right), jint(f.bottom)};
     auto a = env->NewIntArray(4);
     if (a)
@@ -360,3 +362,5 @@ Java_com_bigbluebubble_flingathing_FlingActivity_decodePvr(JNIEnv *env, jclass, 
         return nullptr;
     }
 }
+
+extern "C" JNIEXPORT jboolean JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_originalSoundOn(JNIEnv*,jclass){return !originalMenu||originalMenu->soundOn();}

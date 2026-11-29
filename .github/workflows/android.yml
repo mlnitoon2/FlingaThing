@@ -30,7 +30,7 @@ jobs:
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m 'Style: format C++ with clang-format 18'
+            git commit -m 'Style: format native and Android sources with clang-format 18'
             git push origin HEAD:main
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -73,7 +73,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: mlnitoon2/HydraLegacy
-          ref: 097639d730f90bac8216b806ec79043377890f8c
+          ref: 99f865da94519984de3cd0b110c0f80c7616032f
           token: ${{ secrets.HYDRA_REPO_TOKEN }}
           path: HydraLegacy
           persist-credentials: false
