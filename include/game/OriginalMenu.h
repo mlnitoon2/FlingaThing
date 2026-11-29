@@ -5,44 +5,55 @@
 #include "game/PlayerProgress.h"
 #include <filesystem>
 #include <string>
+
 namespace game {
     class OriginalMenu {
       public:
-        explicit OriginalMenu(const std::filesystem::path &root);
+        explicit OriginalMenu(const std::filesystem::path& root);
         void title();
         void tick(float dt);
         void touch(int action, float x, float y);
         bool takeStart();
+
         bool musicOn() const {
             return progress_.music;
         }
+
         bool soundOn() const {
             return progress_.sound;
         }
+
         int character() const {
             return progress_.character;
         }
+
         int world() const {
             return progress_.world;
         }
+
         int extraShots() const;
-        const PlayerProgress &progress() const {
+
+        const PlayerProgress& progress() const {
             return progress_;
         }
-        bool buy(const std::string &group, int index);
+
+        bool buy(const std::string& group, int index);
         void save();
         bool takeFeed();
+
         int feedCharacter() const {
             return feedCharacter_;
         }
+
         bool feed();
         void creditFruit(int count);
         void finishFeed();
         bool feedingAvailable() const;
         std::string takeMusic();
         std::string takeSound();
-        const sys::gfx::Image &render();
-        sys::menu_redux::MenuRuntime *top() {
+        const sys::gfx::Image& render();
+
+        sys::menu_redux::MenuRuntime* top() {
             return menu_.top();
         }
 
@@ -57,10 +68,10 @@ namespace game {
         std::filesystem::path savePath_;
         std::string musicRequest_, soundRequest_;
         sys::store::StoreData store_;
-        const sys::store::StoreItem *item(const std::string &group, int index) const;
-        bool owns(const sys::store::StoreItem *item) const;
-        const sys::store::StoreItem *displayItem(const std::string &group, int index) const;
-        const sys::store::StoreItem *nextItem(const std::string &group, int index) const;
+        const sys::store::StoreItem* item(const std::string& group, int index) const;
+        bool owns(const sys::store::StoreItem* item) const;
+        const sys::store::StoreItem* displayItem(const std::string& group, int index) const;
+        const sys::store::StoreItem* nextItem(const std::string& group, int index) const;
         int returnChar_ = 0, returnPup_ = 0, returnWorld_ = 0;
     };
 } // namespace game

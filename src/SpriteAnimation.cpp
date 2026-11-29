@@ -2,8 +2,9 @@
 #include <cmath>
 #include <cstring>
 #include <stdexcept>
+
 namespace game {
-    std::vector<SpriteAnimation> parseSpriteAnimations(const std::vector<std::uint8_t> &b) {
+    std::vector<SpriteAnimation> parseSpriteAnimations(const std::vector<std::uint8_t>& b) {
         size_t p = 0;
         auto u32 = [&]() {
             if (b.size() - p < 4)
@@ -45,13 +46,14 @@ namespace game {
             throw std::runtime_error("Trailing animation data");
         return animations;
     }
-    const SpriteFrame &SpriteAnimation::frameAt(float seconds, bool loop) const {
+
+    const SpriteFrame& SpriteAnimation::frameAt(float seconds, bool loop) const {
         if (frames.empty())
             throw std::runtime_error("Empty frame group");
         if (!std::isfinite(seconds) || seconds < 0)
             seconds = 0;
         float total = 0;
-        for (const auto &f : frames)
+        for (const auto& f : frames)
             total += f.duration;
         if (total <= 0)
             return frames.front();
@@ -59,7 +61,7 @@ namespace game {
             seconds = std::fmod(seconds, total);
         else if (seconds >= total)
             return frames.back();
-        for (const auto &f : frames) {
+        for (const auto& f : frames) {
             if (seconds < f.duration)
                 return f;
             seconds -= f.duration;

@@ -9,10 +9,12 @@
 #include <vector>
 #include <string>
 #include <iostream>
+
 void check(bool value) {
     if (!value)
         throw std::runtime_error("test failed");
 }
+
 int main() {
     game::GameplayContext g(7);
     check(g.shots() == 10 && g.bubbles().size() == 16);
@@ -66,18 +68,20 @@ int main() {
     check(g.bubbles().size() == 2 && g.bubbles()[0].position.x == 160);
     // A descending player can latch to a platform, then launch without spending a shot.
     game::LevelData climb;
-    climb.patterns={{{250,100,0,0,1,0}}};
-    climb.points={{160,200}};
-    g.setLevelData(climb);g.reset(9);
-    check(g.platformAvailable()&&g.fling({0,80})&&g.shots()==9);
-    for(int i=0;i<500&&g.player().flying;++i)g.update(1.f/120);
-    check(g.player().climbing&&g.shots()==9);
-    check(g.fling({0,60})&&g.shots()==9&&!g.platformAvailable());
+    climb.patterns = {{{250, 100, 0, 0, 1, 0}}};
+    climb.points = {{160, 200}};
+    g.setLevelData(climb);
+    g.reset(9);
+    check(g.platformAvailable() && g.fling({0, 80}) && g.shots() == 9);
+    for (int i = 0; i < 500 && g.player().flying; ++i)
+        g.update(1.f / 120);
+    check(g.player().climbing && g.shots() == 9);
+    check(g.fling({0, 60}) && g.shots() == 9 && !g.platformAvailable());
     b.resize(2);
     bool rejected = false;
     try {
         game::LevelData::parse(b);
-    } catch (const std::runtime_error &) {
+    } catch (const std::runtime_error&) {
         rejected = true;
     }
     check(rejected);
@@ -105,7 +109,7 @@ int main() {
     rejected = false;
     try {
         game::parseSpriteAnimations(anim);
-    } catch (const std::runtime_error &) {
+    } catch (const std::runtime_error&) {
         rejected = true;
     }
     check(rejected);

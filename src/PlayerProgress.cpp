@@ -4,11 +4,13 @@
 #include <system_error>
 #include <algorithm>
 #include <limits>
+
 namespace game {
     void PlayerProgress::addFruit(int count) {
         if (count > 0)
             fruit += std::min(count, std::numeric_limits<int>::max() - fruit);
     }
+
     bool PlayerProgress::feed(int index) {
         if (index < 0 || index >= 5 || fruit <= 0 || hunger[index] >= 50 ||
             stars == std::numeric_limits<int>::max())
@@ -18,10 +20,12 @@ namespace game {
         ++stars;
         return true;
     }
-    bool PlayerProgress::owns(const std::string &name) const {
+
+    bool PlayerProgress::owns(const std::string& name) const {
         return owned.count(name) != 0;
     }
-    bool PlayerProgress::buy(const std::string &name, int price) {
+
+    bool PlayerProgress::buy(const std::string& name, int price) {
         if (name.empty() || name.size() > 128 ||
             name.find_first_not_of(
                 "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-") !=
@@ -33,7 +37,8 @@ namespace game {
         stars -= price;
         return true;
     }
-    bool PlayerProgress::load(const std::filesystem::path &path) {
+
+    bool PlayerProgress::load(const std::filesystem::path& path) {
         std::ifstream in(path);
         if (!in)
             return false;
@@ -62,7 +67,7 @@ namespace game {
                 return false;
         }
         if (version == 2)
-            for (auto &value : next.hunger)
+            for (auto& value : next.hunger)
                 if (!(in >> value) || value < 0 || value > 50)
                     return false;
         if (in >> name)
@@ -70,7 +75,8 @@ namespace game {
         *this = std::move(next);
         return true;
     }
-    void PlayerProgress::save(const std::filesystem::path &path) const {
+
+    void PlayerProgress::save(const std::filesystem::path& path) const {
         if (!path.parent_path().empty())
             std::filesystem::create_directories(path.parent_path());
         auto tmp = path;
@@ -80,7 +86,7 @@ namespace game {
             out << "FLING_PROGRESS 2\n"
                 << stars << ' ' << character << ' ' << world << ' ' << lastFed << ' ' << fruit
                 << ' ' << first << ' ' << music << ' ' << sound << ' ' << owned.size() << '\n';
-            for (const auto &name : owned)
+            for (const auto& name : owned)
                 out << name << '\n';
             for (auto value : hunger)
                 out << value << ' ';

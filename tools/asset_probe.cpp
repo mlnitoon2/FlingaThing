@@ -12,11 +12,13 @@
 #include <iostream>
 #include <stdexcept>
 using namespace sys;
-void check(bool b, const char *why) {
+
+void check(bool b, const char* why) {
     if (!b)
         throw std::runtime_error(why);
 }
-int main(int argc, char **argv) {
+
+int main(int argc, char** argv) {
     if (argc != 2)
         return 2;
     std::filesystem::path root = argv[1];
@@ -29,7 +31,7 @@ int main(int argc, char **argv) {
         auto automatic = res::ResourceAEAnim::Create(file);
         check(automatic.comps.size() == a.comps.size(), "Auto composition count");
         if (std::string(name) == "movingtitle") {
-            auto &c = a.comps.front();
+            auto& c = a.comps.front();
             check(a.images.size() == 7 && c.layers.size() == 7 && c.width == 320 && c.height == 480,
                   "Original title composition mismatch");
             gfx::CompositionPose p(c, 1.f);
@@ -77,7 +79,7 @@ int main(int argc, char **argv) {
                   level.tailPoints.size() == 3,
               "Level structure mismatch");
         size_t count = 0;
-        for (auto &pattern : level.patterns)
+        for (auto& pattern : level.patterns)
             count += pattern.size();
         check(count == size_t(totals[world]), "Original placement count mismatch");
         auto image = gfx::loadAssetImage(root / level.background);
@@ -93,6 +95,6 @@ int main(int argc, char **argv) {
     check(!original.buy("stars", 0), "Real money purchase must be unavailable");
     check(original.extraShots() == 0, "Unexpected starting shot upgrades");
     original.tick(.016f);
-    auto &image = original.render();
+    auto& image = original.render();
     check(image.width == 320 && image.height == 480, "Invalid original menu framebuffer");
 }
