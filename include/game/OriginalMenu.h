@@ -50,6 +50,7 @@ namespace game {
         sys::store::StoreData store_;
         const sys::store::StoreItem *item(const std::string &group, int index) const;
         bool owns(const sys::store::StoreItem *item) const;
+        const sys::store::StoreItem *displayItem(const std::string &group, int index) const;
         const sys::store::StoreItem *nextItem(const std::string &group, int index) const;
         int returnChar_ = 0, returnPup_ = 0, returnWorld_ = 0;
     };

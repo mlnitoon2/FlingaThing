@@ -184,21 +184,15 @@ namespace game {
                 return v && !nextItem(str(a, 0), num(a, 1, -1)) ? 1. : 0.;
             });
             bind("itemPrice", [this](const Args &a) -> Property {
-                auto *v = nextItem(str(a, 0), num(a, 1, -1));
-                if (!v)
-                    v = item(str(a, 0), num(a, 1, -1));
+                auto *v = displayItem(str(a, 0), num(a, 1, -1));
                 return v ? double(v->price) : 0.;
             });
             bind("itemTitle", [this](const Args &a) -> Property {
-                auto *v = nextItem(str(a, 0), num(a, 1, -1));
-                if (!v)
-                    v = item(str(a, 0), num(a, 1, -1));
+                auto *v = displayItem(str(a, 0), num(a, 1, -1));
                 return v ? strings_.getText(v->title) : std::string{};
             });
             bind("itemDesc", [this](const Args &a) -> Property {
-                auto *v = nextItem(str(a, 0), num(a, 1, -1));
-                if (!v)
-                    v = item(str(a, 0), num(a, 1, -1));
+                auto *v = displayItem(str(a, 0), num(a, 1, -1));
                 return v ? strings_.getText(v->desc) : std::string{};
             });
             bind("buyItem", [this](const Args &a) -> Property {
@@ -213,15 +207,11 @@ namespace game {
                            : 0.;
             });
             bind("itemAnim", [this](const Args &a) -> Property {
-                auto v = nextItem(str(a, 0), num(a, 1, -1));
-                if (!v)
-                    v = item(str(a, 0), num(a, 1, -1));
+                auto v = displayItem(str(a, 0), num(a, 1, -1));
                 return v ? v->anim : std::string{};
             });
             bind("itemAnimFrame", [this](const Args &a) -> Property {
-                auto v = nextItem(str(a, 0), num(a, 1, -1));
-                if (!v)
-                    v = item(str(a, 0), num(a, 1, -1));
+                auto v = displayItem(str(a, 0), num(a, 1, -1));
                 return v ? double(v->frame) : 0.;
             });
             bind("itemRealPrice", [this](const Args &a) -> Property {
@@ -252,6 +242,11 @@ namespace game {
         auto *v = item(group, index);
         while (v && owns(v))
             v = v->item.empty() ? nullptr : &v->item.front();
+        return v;
+    }
+    const sys::store::StoreItem *OriginalMenu::displayItem(const std::string &group,int index) const {
+        auto* v=item(group,index);
+        while(v&&owns(v)&&!v->item.empty())v=&v->item.front();
         return v;
     }
     bool OriginalMenu::buy(const std::string &group, int index) {

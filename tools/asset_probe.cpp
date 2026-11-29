@@ -69,6 +69,10 @@ int main(int argc, char **argv) {
           "Original store price mismatch");
     game::OriginalMenu original(root);
     check(original.top() != nullptr, "Original title host unavailable");
+    check(original.progress().stars == 0, "Unexpected fresh star balance");
+    check(!original.buy("character",1), "Purchase without stars");
+    check(!original.buy("stars",0), "Real money purchase must be unavailable");
+    check(original.extraShots()==0, "Unexpected starting shot upgrades");
     original.tick(.016f);
     auto &image = original.render();
     check(image.width == 320 && image.height == 480, "Invalid original menu framebuffer");
