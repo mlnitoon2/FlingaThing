@@ -56,11 +56,25 @@ jobs:
         with:
           path: FlingaThing
           ref: ${{ needs.format.outputs.sha }}
+      - name: Check access to private HydraLegacy
+        env:
+          HYDRA_TOKEN: ${{ secrets.HYDRA_REPO_TOKEN }}
+        shell: bash
+        run: |
+          if [[ -z "$HYDRA_TOKEN" ]]; then
+            echo "::error::Set HYDRA_REPO_TOKEN as a repository Actions secret in FlingaThing."
+            exit 1
+          fi
+          status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' -H "Authorization: Bearer $HYDRA_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/mlnitoon2/HydraLegacy/contents/CMakeLists.txt)"
+          if [[ "$status" != 200 ]]; then
+            echo "::error::HydraLegacy content access returned HTTP $status. Grant this token Contents: Read on private HydraLegacy."
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           repository: mlnitoon2/HydraLegacy
           ref: 682ab20b7e1ae5bfd6304b6a591996db8b90f2c9
-          token: ${{ secrets.HYDRA_REPO_TOKEN || github.token }}
+          token: ${{ secrets.HYDRA_REPO_TOKEN }}
           path: HydraLegacy
           persist-credentials: false
       - uses: actions/setup-java@v4

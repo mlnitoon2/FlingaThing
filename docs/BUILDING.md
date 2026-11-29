@@ -19,3 +19,7 @@ This pass uses an Android Canvas host and Hydra XML parsing, not the original Hy
 ## Browser upload without Git
 
 Run `python tools/prepare_browser_upload.py path/to/original.ipa` and upload the generated 20 MiB parts in one GitHub browser commit. No chat download is required. CI verifies a canonical SHA-256 of the 412 uncompressed files rather than ZIP compression metadata. Native compilation now occurs before asset staging, allowing build errors to be diagnosed even when the archive is missing.
+
+### Private Hydra checkout
+
+The Pass 4 workflow received HTTP 403 from GitHub during checkout. The token must be stored in **FlingaThing → Settings → Secrets and variables → Actions → Repository secrets** as HYDRA_REPO_TOKEN, and must have Contents: Read on the private HydraLegacy repository. The new preflight distinguishes an absent secret from a rejected token. Do not paste the token into chats or repository files.
