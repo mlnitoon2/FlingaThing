@@ -3,6 +3,7 @@
 #include "sys/res/AnimationLoader.h"
 #include "sys/gfx/CompositionPose.h"
 #include "sys/menu_redux/MenuRuntime.h"
+#include "game/OriginalMenu.h"
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -54,4 +55,9 @@ int main(int argc, char **argv) {
     menu.load(root / "menus/suckies_title_screen.xml");
     check(menu.find(menu.root(), "PlayButton") != 0, "Title template not expanded");
     std::cout << "Original menu resource probe passed\n";
+    game::OriginalMenu original(root);
+    check(original.top()!=nullptr,"Original title host unavailable");
+    original.tick(.016f);
+    auto& image=original.render();
+    check(image.width==320&&image.height==480,"Invalid original menu framebuffer");
 }

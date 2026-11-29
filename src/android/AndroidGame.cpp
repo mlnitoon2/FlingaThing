@@ -160,3 +160,35 @@ Java_com_bigbluebubble_flingathing_FlingActivity_titleFrame(JNIEnv *env, jclass,
         return nullptr;
     }
 }
+
+#include "game/OriginalMenu.h"
+#include <android/log.h>
+static std::unique_ptr<game::OriginalMenu> originalMenu;
+extern "C" JNIEXPORT jboolean JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_openOriginalMenu(JNIEnv* env,jclass,jstring root){
+    if(!root)return false;
+    const char* path=env->GetStringUTFChars(root,nullptr);if(!path)return false;
+    std::string p(path);env->ReleaseStringUTFChars(root,path);
+    try{originalMenu=std::make_unique<game::OriginalMenu>(p);return true;}
+    catch(const std::exception& e){__android_log_print(ANDROID_LOG_ERROR,"FlingMenu","%s",e.what());originalMenu.reset();return false;}
+}
+extern "C" JNIEXPORT jboolean JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_renderOriginalMenu(JNIEnv* env,jclass,jfloat dt,jintArray pixels){
+    if(!originalMenu||!pixels||env->GetArrayLength(pixels)!=320*480)return false;
+    try{
+        originalMenu->tick(dt);
+        const auto& image=originalMenu->render();
+        std::vector<jint> out;out.reserve(image.pixels.size());
+        for(auto c:image.pixels)out.push_back(jint(0xff000000u|(unsigned(c.r)<<16)|(unsigned(c.g)<<8)|c.b));
+        env->SetIntArrayRegion(pixels,0,out.size(),out.data());
+        return !env->ExceptionCheck();
+    }catch(const std::exception& e){__android_log_print(ANDROID_LOG_ERROR,"FlingMenu","%s",e.what());return false;}
+}
+extern "C" JNIEXPORT void JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_originalMenuTouch(JNIEnv*,jclass,jint action,jfloat x,jfloat y){
+    try{if(originalMenu)originalMenu->touch(action,x,y);}catch(const std::exception& e){__android_log_print(ANDROID_LOG_ERROR,"FlingMenu","%s",e.what());}
+}
+extern "C" JNIEXPORT jboolean JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_takeOriginalStart(JNIEnv*,jclass){return originalMenu&&originalMenu->takeStart();}
+extern "C" JNIEXPORT jboolean JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_originalMusicOn(JNIEnv*,jclass){return originalMenu&&originalMenu->musicOn();}
+extern "C" JNIEXPORT jstring JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_takeOriginalMusic(JNIEnv* env,jclass){auto s=originalMenu?originalMenu->takeMusic():std::string{};return env->NewStringUTF(s.c_str());}
+extern "C" JNIEXPORT jstring JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_takeOriginalSound(JNIEnv* env,jclass){auto s=originalMenu?originalMenu->takeSound():std::string{};return env->NewStringUTF(s.c_str());}
+extern "C" JNIEXPORT void JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_originalTitle(JNIEnv*,jclass){
+    try{if(originalMenu)originalMenu->title();}catch(const std::exception& e){__android_log_print(ANDROID_LOG_ERROR,"FlingMenu","%s",e.what());}
+}

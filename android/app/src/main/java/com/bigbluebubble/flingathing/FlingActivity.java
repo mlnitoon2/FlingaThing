@@ -18,17 +18,59 @@ public final class FlingActivity extends Activity {
     static native int[] playerFrame(float seconds);
     static native String[] loadTitle(byte[] data);
     static native float[] titleFrame(float seconds);
+    static native boolean openOriginalMenu(String root);
+    static native boolean renderOriginalMenu(float dt,int[] pixels);
+    static native void originalMenuTouch(int action,float x,float y);
+    static native boolean takeOriginalStart();
+    static native boolean originalMusicOn();
+    static native String takeOriginalMusic();
+    static native String takeOriginalSound();
+    static native void originalTitle();
     private GameView game;
+    private MediaPlayer effect;
+    private void copyAssets(String path,File target) throws IOException {
+        String[] children=getAssets().list(path);
+        if(children!=null&&children.length>0){
+            if(!target.isDirectory()&&!target.mkdirs())throw new IOException("Cannot create "+target);
+            for(String child:children)copyAssets(path.isEmpty()?child:path+"/"+child,new File(target,child));
+        } else {
+            try(InputStream in=getAssets().open(path);OutputStream out=new FileOutputStream(target)){
+                byte[] buffer=new byte[65536];int n;while((n=in.read(buffer))!=-1)out.write(buffer,0,n);
+            }
+        }
+    }
+    private void prepareMenu(){
+        final File root=new File(getFilesDir(),"original-assets-v1");
+        new Thread(()->{
+            try {
+                if(!new File(root,".complete").isFile()){
+                    if(!root.isDirectory()&&!root.mkdirs())throw new IOException("Cannot create asset root");
+                    for(String dir:new String[]{"gfx","font","menus","menu_templates","xml_resources","xml_bin","text","particles","audio"})
+                        copyAssets(dir,new File(root,dir));
+                    if(!new File(root,".complete").createNewFile())throw new IOException("Cannot mark assets complete");
+                }
+                runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()&&game!=null){game.useOriginal=openOriginalMenu(root.getAbsolutePath());game.invalidate();}});
+            }catch(Exception e){android.util.Log.e("FlingMenu","Asset extraction failed",e);}
+        },"fling-assets").start();
+    }
+    private void playEffect(String path){
+        if(path.isEmpty())return;
+        if(effect!=null){effect.release();effect=null;}
+        try(AssetFileDescriptor a=getAssets().openFd(path)){
+            effect=new MediaPlayer();effect.setDataSource(a.getFileDescriptor(),a.getStartOffset(),a.getLength());
+            effect.prepare();effect.start();
+        }catch(Exception e){if(effect!=null)effect.release();effect=null;}
+    }
     private MediaPlayer music;
     @Override public void onCreate(Bundle b){
-        super.onCreate(b); immersive(); game=new GameView();setContentView(game);
+        super.onCreate(b); immersive(); game=new GameView();setContentView(game);prepareMenu();
     }
     private void immersive(){getWindow().getDecorView().setSystemUiVisibility(5894);}
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)immersive();}
     @Override protected void onPause(){super.onPause();if(music!=null)music.pause();if(game!=null)game.active=false;}
     @Override protected void onResume(){super.onResume();if(game!=null){game.active=true;game.last=0;game.invalidate();}if(music!=null)music.start();}
-    @Override protected void onDestroy(){if(music!=null){music.release();music=null;}super.onDestroy();}
-    @Override public void onBackPressed(){if(game!=null&&game.playing){game.playing=false;playMusic("menu_music");game.invalidate();}else super.onBackPressed();}
+    @Override protected void onDestroy(){if(music!=null){music.release();music=null;}if(effect!=null){effect.release();effect=null;}super.onDestroy();}
+    @Override public void onBackPressed(){if(game!=null&&game.playing){game.playing=false;if(game.useOriginal)originalTitle();playMusic("menu_music");game.invalidate();}else if(game!=null&&game.useOriginal){originalMenuTouch(4,0,0);game.invalidate();}else super.onBackPressed();}
     private void playMusic(String name){
         if(music!=null){music.release();music=null;}
         try(AssetFileDescriptor a=getAssets().openFd("audio/music/"+name+".mp3")){
@@ -55,6 +97,9 @@ public final class FlingActivity extends Activity {
         final String[] titlePaths=loadTitle(bytes("xml_bin/movingtitle.bin"));
         final Bitmap[] titleLayers=loadTitleLayers();
         final Bitmap buttons=bitmap("gfx/textSpritesTemp_en.png");
+        boolean useOriginal=false;
+        final int[] originalPixels=new int[320*480];
+        final Bitmap originalBitmap=Bitmap.createBitmap(320,480,Bitmap.Config.ARGB_8888);
         boolean titlePressed=false;
         float titleTime=0;
         Bitmap[] loadTitleLayers(){
@@ -77,6 +122,21 @@ public final class FlingActivity extends Activity {
             c.drawColor(Color.BLACK);scale=Math.min(getWidth()/320f,getHeight()/480f);ox=(getWidth()-320*scale)/2;oy=(getHeight()-480*scale)/2;
             c.save();c.translate(ox,oy);c.scale(scale,scale);c.clipRect(0,0,320,480);
             image(c,bg,null,0,0,320,480);
+            if(!playing&&useOriginal){
+                long now=System.nanoTime();
+                float dt=last==0?0:Math.min(.1f,(now-last)/1e9f);last=now;
+                if(renderOriginalMenu(dt,originalPixels)){
+                    originalBitmap.setPixels(originalPixels,0,320,0,0,320,480);
+                    image(c,originalBitmap,null,0,0,320,480);
+                    String track=takeOriginalMusic();
+                    if(!track.isEmpty()&&originalMusicOn())playMusic(track.substring(track.lastIndexOf('/')+1).replace(".mp3",""));
+                    if(!originalMusicOn()&&music!=null&&music.isPlaying())music.pause();
+                    playEffect(takeOriginalSound());
+                    if(takeOriginalStart())start();
+                    c.restore();if(active)postInvalidateDelayed(33);return;
+                }
+                useOriginal=false;
+            }
             if(!playing){
                 long now=System.nanoTime();
                 if(last!=0)titleTime+=Math.min(.1f,(now-last)/1e9f);
@@ -122,6 +182,11 @@ public final class FlingActivity extends Activity {
         }
         @Override public boolean onTouchEvent(android.view.MotionEvent e){
             float x=(e.getX()-ox)/scale,y=(e.getY()-oy)/scale;
+            if(!playing&&useOriginal){
+                int action=e.getActionMasked();
+                if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_MOVE||action==MotionEvent.ACTION_CANCEL)originalMenuTouch(action,x,y);
+                invalidate();return true;
+            }
             switch(e.getActionMasked()){
             case MotionEvent.ACTION_DOWN:
                 if(!playing){titlePressed=x>=78&&x<=242&&y>=305&&y<=395;invalidate();return true;}
