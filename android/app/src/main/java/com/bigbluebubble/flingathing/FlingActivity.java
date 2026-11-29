@@ -14,6 +14,8 @@ public final class FlingActivity extends Activity {
     static native boolean fling(float x,float y);
     static native float[] frame(float dt);
     static native int[] cell(String xml,String name);
+    static native boolean loadPlayerAnimations(byte[] data);
+    static native int[] playerFrame(float seconds);
     private GameView game;
     private MediaPlayer music;
     @Override public void onCreate(Bundle b){
@@ -32,6 +34,11 @@ public final class FlingActivity extends Activity {
         }catch(Exception ex){if(music!=null)music.release();music=null;}
     }
     private Bitmap bitmap(String path){try(InputStream s=getAssets().open(path)){return BitmapFactory.decodeStream(s);}catch(IOException e){return null;}}
+    private byte[] bytes(String path){
+        try(InputStream s=getAssets().open(path);ByteArrayOutputStream o=new ByteArrayOutputStream()){
+            byte[] b=new byte[4096];int n;while((n=s.read(b))!=-1)o.write(b,0,n);return o.toByteArray();
+        }catch(IOException e){return new byte[0];}
+    }
     private String string(String path){
         try(InputStream s=getAssets().open(path);ByteArrayOutputStream o=new ByteArrayOutputStream()){
             byte[] b=new byte[4096];int n;while((n=s.read(b))!=-1)o.write(b,0,n);return new String(o.toByteArray(),StandardCharsets.UTF_8);
@@ -46,12 +53,13 @@ public final class FlingActivity extends Activity {
         boolean playing=false,drag=false,active=true,paused=false;
         float downX,downY,tx,ty,scale=1,ox,oy;
         long last=0;
+        float animationTime=0;
         float[] state;
         int best=getPreferences(0).getInt("best",0);
-        GameView(){super(FlingActivity.this);reset(1);state=frame(0);playMusic("menu_music");}
+        GameView(){super(FlingActivity.this);reset(1);loadPlayerAnimations(bytes("xml_bin/player_sprite_anim.bin"));state=frame(0);playMusic("menu_music");}
         void image(Canvas c,Bitmap b,Rect source,float x,float y,float w,float h){if(b!=null)c.drawBitmap(b,source,new RectF(x,y,x+w,y+h),p);}
         void text(Canvas c,String s,float x,float y,float size){p.setColor(Color.WHITE);p.setTextSize(size);p.setTypeface(Typeface.DEFAULT_BOLD);p.setShadowLayer(2,1,1,Color.BLACK);c.drawText(s,x,y,p);p.clearShadowLayer();}
-        void start(){reset((int)System.nanoTime());state=frame(0);playing=true;paused=false;last=0;playMusic("music");invalidate();}
+        void start(){reset((int)System.nanoTime());state=frame(0);playing=true;paused=false;last=0;animationTime=0;playMusic("music");invalidate();}
         @Override protected void onDraw(Canvas c){
             c.drawColor(Color.BLACK);scale=Math.min(getWidth()/320f,getHeight()/480f);ox=(getWidth()-320*scale)/2;oy=(getHeight()-480*scale)/2;
             c.save();c.translate(ox,oy);c.scale(scale,scale);c.clipRect(0,0,320,480);
@@ -61,13 +69,17 @@ public final class FlingActivity extends Activity {
             }else{
                 long now=System.nanoTime();float dt=last==0?0:(now-last)/1e9f;last=now;
                 state=frame(paused?0:dt);
+                if(!paused)animationTime+=Math.min(dt,.1f);
                 if(state[3]>best){best=(int)state[3];getPreferences(0).edit().putInt("best",best).apply();}
                 for(int i=7;i+1<state.length;i+=2){
                     float x=state[i],y=state[i+1];p.setColor(0x9989eaff);c.drawCircle(x,y,14,p);image(c,bubble,null,x-16,y-16,32,32);
                 }
                 float x=state[0],y=state[1];
                 if(drag){p.setColor(Color.WHITE);p.setStrokeWidth(2);c.drawLine(x,y,x-(tx-downX),y-(ty-downY),p);}
-                image(c,player,new Rect(0,0,150,150),x-36,y-36,72,72);
+                int[] r=playerFrame(animationTime);
+                Rect crop=new Rect(0,0,150,150);
+                if(r!=null&&r.length==4&&player!=null&&r[0]>=0&&r[1]>=0&&r[2]>r[0]&&r[3]>r[1]&&r[2]<=player.getWidth()&&r[3]<=player.getHeight())crop.set(r[0],r[1],r[2],r[3]);
+                image(c,player,crop,x-36,y-36,72,72);
                 text(c,"Score: "+(int)state[3],12,26,17);text(c,"Shots: "+(int)state[2],12,47,17);text(c,"Level "+(int)state[4],170,26,17);
                 if(pauseCell!=null&&pauseCell.length==4)image(c,atlas,new Rect(pauseCell[0],pauseCell[1],pauseCell[0]+pauseCell[2],pauseCell[1]+pauseCell[3]),280,0,40,40);
                 else text(c,"II",288,28,22);

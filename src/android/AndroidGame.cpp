@@ -27,3 +27,21 @@ extern "C" JNIEXPORT jintArray JNICALL Java_com_bigbluebubble_flingathing_FlingA
     if(a&&!v.empty())env->SetIntArrayRegion(a,0,v.size(),v.data());
     return a;
 }
+
+#include "game/SpriteAnimation.h"
+static std::vector<game::SpriteAnimation> playerAnimations;
+extern "C" JNIEXPORT jboolean JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_loadPlayerAnimations(JNIEnv* env,jclass,jbyteArray data){
+    if(!data)return false;
+    try{
+        std::vector<std::uint8_t> bytes(env->GetArrayLength(data));
+        env->GetByteArrayRegion(data,0,bytes.size(),reinterpret_cast<jbyte*>(bytes.data()));
+        if(env->ExceptionCheck())return false;
+        playerAnimations=game::parseSpriteAnimations(bytes);return true;
+    }catch(...){playerAnimations.clear();return false;}
+}
+extern "C" JNIEXPORT jintArray JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_playerFrame(JNIEnv* env,jclass,jfloat seconds){
+    if(playerAnimations.empty())return nullptr;
+    const auto& f=playerAnimations.front().frameAt(seconds,true);
+    jint r[]={jint(f.left),jint(f.top),jint(f.right),jint(f.bottom)};
+    auto a=env->NewIntArray(4);if(a)env->SetIntArrayRegion(a,0,4,r);return a;
+}

@@ -1,5 +1,7 @@
 #include "game/GameplayContext.h"
 #include "game/LevelData.h"
+#include "game/SpriteAnimation.h"
+#include <cstring>
 #include <stdexcept>
 #include <vector>
 #include <string>
@@ -24,5 +26,14 @@ int main(){
     }
     auto l=game::LevelData::parse(b);check(l.music=="a"&&l.stars=="dddd");
     b.resize(2);bool rejected=false;try{game::LevelData::parse(b);}catch(const std::runtime_error&){rejected=true;}check(rejected);
+    std::vector<std::uint8_t> anim;
+    auto put=[&](std::uint32_t v){for(int i=0;i<4;++i)anim.push_back((v>>(8*i))&255);};
+    auto fp=[&](float f){std::uint32_t v;std::memcpy(&v,&f,4);put(v);};
+    put(1);put(1);put(2);
+    for(float a:{.1f,0.f,0.f,150.f,150.f,.1f,150.f,0.f,300.f,150.f})fp(a);
+    auto groups=game::parseSpriteAnimations(anim);
+    check(groups.size()==1&&groups[0].frames.size()==2&&groups[0].frameAt(.15f,true).left==150.f);
+    check(groups[0].frameAt(.25f,true).left==0.f&&groups[0].frameAt(.25f,false).left==150.f);
+    anim.pop_back();rejected=false;try{game::parseSpriteAnimations(anim);}catch(const std::runtime_error&){rejected=true;}check(rejected);
     std::cout<<"Pass 1 behavior checks passed\n";
 }
