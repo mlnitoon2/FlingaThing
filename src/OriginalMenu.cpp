@@ -45,8 +45,8 @@ namespace game {
             progress_.world = 0;
         menu_.resize(320, 480);
         menu_.configure = [this](auto& m) {
-            m.earlyPortraitLayout=true;
-            m.templateDefaults["template_animspritebutton"]["$text"]="";
+            m.earlyPortraitLayout = true;
+            m.templateDefaults["template_animspritebutton"]["$text"] = "";
             m.localizeText = [this](const std::string& key) { return strings_.getText(key); };
             m.loadNamedAnimations("xml_resources/suckies_animation.xml");
             m.mapAnimationTexture("gfx/textSpritesTemp", "xml_resources/textSpritesAnim.xml",
@@ -346,13 +346,14 @@ namespace game {
             throw std::runtime_error("Original title menu failed to load");
     }
 
-    void OriginalMenu::resize(int width,int height) {
-        if(width<320||height<480||width>2048||height>2048)
+    void OriginalMenu::resize(int width, int height) {
+        if (width < 320 || height < 480 || width > 2048 || height > 2048)
             throw std::invalid_argument("Invalid original menu viewport");
-        if(image_.width==width&&image_.height==height)return;
+        if (image_.width == width && image_.height == height)
+            return;
         menu_.touchCancel(0);
-        menu_.resize(width,height);
-        image_=sys::gfx::Image(width,height,{0,0,0,255});
+        menu_.resize(width, height);
+        image_ = sys::gfx::Image(width, height, {0, 0, 0, 255});
     }
 
     void OriginalMenu::tick(float dt) {

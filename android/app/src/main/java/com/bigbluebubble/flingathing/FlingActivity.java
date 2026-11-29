@@ -408,28 +408,36 @@ public final class FlingActivity extends Activity {
 
         int[] originalPixels;
         Bitmap originalBitmap;
-        int menuWidth=320,menuHeight=480;
-        boolean drawingMenu=false;
+        int menuWidth = 320, menuHeight = 480;
+        boolean drawingMenu = false;
 
-        void updateMenuViewport(){
-            float fit=Math.min(getWidth()/320f,getHeight()/480f);
-            if(fit<=0)return;
-            int w=Math.max(320,Math.min(2048,Math.round(getWidth()/fit)));
-            int h=Math.max(480,Math.min(2048,Math.round(getHeight()/fit)));
-            if(originalBitmap==null||menuWidth!=w||menuHeight!=h){
-                menuWidth=w;menuHeight=h;
-                if(originalBitmap!=null)originalBitmap.recycle();
-                originalPixels=new int[w*h];
-                originalBitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+        void updateMenuViewport() {
+            float fit = Math.min(getWidth() / 320f, getHeight() / 480f);
+            if (fit <= 0)
+                return;
+            int w = Math.max(320, Math.min(2048, Math.round(getWidth() / fit)));
+            int h = Math.max(480, Math.min(2048, Math.round(getHeight() / fit)));
+            if (originalBitmap == null || menuWidth != w || menuHeight != h) {
+                menuWidth = w;
+                menuHeight = h;
+                if (originalBitmap != null)
+                    originalBitmap.recycle();
+                originalPixels = new int[w * h];
+                originalBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             }
         }
 
-        @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){
-            super.onSizeChanged(w,h,oldw,oldh);
-            drag=false;titlePressed=false;last=0;
-            if(useOriginal)originalMenuTouch(3,0,0);
+        @Override
+        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            super.onSizeChanged(w, h, oldw, oldh);
+            drag = false;
+            titlePressed = false;
+            last = 0;
+            if (useOriginal)
+                originalMenuTouch(3, 0, 0);
             invalidate();
         }
+
         boolean titlePressed = false;
         float titleTime = 0;
 
@@ -443,7 +451,7 @@ public final class FlingActivity extends Activity {
         }
 
         boolean playing = false, drag = false, active = true, paused = false;
-        float downX, downY, tx, ty, scale = 1, scaleY=1, ox, oy;
+        float downX, downY, tx, ty, scale = 1, scaleY = 1, ox, oy;
         long last = 0;
         float animationTime = 0;
         float[] state;
@@ -505,17 +513,20 @@ public final class FlingActivity extends Activity {
         @Override
         protected void onDraw(Canvas c) {
             c.drawColor(Color.BLACK);
-            if(getWidth()<=0||getHeight()<=0)return;
-            drawingMenu=false;
+            if (getWidth() <= 0 || getHeight() <= 0)
+                return;
+            drawingMenu = false;
             if (!playing && useOriginal) {
                 long now = System.nanoTime();
                 float dt = last == 0 ? 0 : Math.min(.1f, (now - last) / 1e9f);
                 last = now;
                 updateMenuViewport();
-                if (originalBitmap!=null && renderOriginalMenu(dt, originalPixels,menuWidth,menuHeight)) {
-                    drawingMenu=true;
-                    originalBitmap.setPixels(originalPixels,0,menuWidth,0,0,menuWidth,menuHeight);
-                    image(c,originalBitmap,null,0,0,getWidth(),getHeight());
+                if (originalBitmap != null
+                    && renderOriginalMenu(dt, originalPixels, menuWidth, menuHeight)) {
+                    drawingMenu = true;
+                    originalBitmap.setPixels(
+                        originalPixels, 0, menuWidth, 0, 0, menuWidth, menuHeight);
+                    image(c, originalBitmap, null, 0, 0, getWidth(), getHeight());
                     String track = takeOriginalMusic();
                     if (!track.isEmpty() && originalMusicOn())
                         playMusic(track.substring(track.lastIndexOf('/') + 1).replace(".mp3", ""));
@@ -532,18 +543,20 @@ public final class FlingActivity extends Activity {
                     return;
                 }
                 useOriginal = false;
-                drawingMenu=false;
+                drawingMenu = false;
             }
 
             // Gameplay coordinates remain the original portrait 320x480 physics field.
             // Fill portrait displays; in landscape preserve proportions and extend the art.
-            image(c,playing?gameBackground:bg,null,0,0,getWidth(),getHeight());
-            if(getWidth()<=getHeight()){
-                scale=getWidth()/320f;scaleY=getHeight()/480f;
-                ox=oy=0;
-            }else{
-                scale=scaleY=Math.min(getWidth()/320f,getHeight()/480f);
-                ox=(getWidth()-320*scale)/2;oy=(getHeight()-480*scaleY)/2;
+            image(c, playing ? gameBackground : bg, null, 0, 0, getWidth(), getHeight());
+            if (getWidth() <= getHeight()) {
+                scale = getWidth() / 320f;
+                scaleY = getHeight() / 480f;
+                ox = oy = 0;
+            } else {
+                scale = scaleY = Math.min(getWidth() / 320f, getHeight() / 480f);
+                ox = (getWidth() - 320 * scale) / 2;
+                oy = (getHeight() - 480 * scaleY) / 2;
             }
             c.save();
             c.translate(ox, oy);
@@ -700,7 +713,8 @@ public final class FlingActivity extends Activity {
                 int action = e.getActionMasked();
                 if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_UP
                     || action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_CANCEL)
-                    originalMenuTouch(action, e.getX()*menuWidth/Math.max(1,getWidth()), e.getY()*menuHeight/Math.max(1,getHeight()));
+                    originalMenuTouch(action, e.getX() * menuWidth / Math.max(1, getWidth()),
+                        e.getY() * menuHeight / Math.max(1, getHeight()));
                 invalidate();
                 return true;
             }
