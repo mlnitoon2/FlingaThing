@@ -21,12 +21,13 @@ Java_com_bigbluebubble_flingathing_FlingActivity_frame(JNIEnv *env, jclass, jflo
     std::vector<float> values = {p.position.x,           p.position.y,
                                  float(context.shots()), float(context.score()),
                                  float(context.level()), float(context.gameOver()),
-                                 float(p.flying)};
+                                 float(p.flying),context.cameraOffset(),context.scrollProgress()};
     for (auto &b : context.bubbles())
         if (!b.collected) {
             values.push_back(b.position.x);
             values.push_back(b.position.y);
             values.push_back(b.fruit ? 1.f : 0.f);
+            values.push_back(b.scale);
         }
     auto a = env->NewFloatArray(values.size());
     if (a)
@@ -297,4 +298,35 @@ Java_com_bigbluebubble_flingathing_FlingActivity_creditFruit(JNIEnv *, jclass) {
         } catch (const std::exception &e) {
             __android_log_print(ANDROID_LOG_ERROR, "FlingProgress", "%s", e.what());
         }
+}
+
+extern "C" JNIEXPORT jobjectArray JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_loadWorld(JNIEnv* env,jclass,jbyteArray data){
+    if(!data)return nullptr;
+    try{
+        std::vector<std::uint8_t> bytes(env->GetArrayLength(data));
+        env->GetByteArrayRegion(data,0,bytes.size(),reinterpret_cast<jbyte*>(bytes.data()));
+        if(env->ExceptionCheck())return nullptr;
+        auto level=game::LevelData::parse(bytes);
+        if(level.patterns.empty())return nullptr;
+        auto strings=env->FindClass("java/lang/String");auto out=env->NewObjectArray(4,strings,nullptr);
+        if(!out)return nullptr;
+        std::string paths[]={level.music,level.background,level.seams,level.stars};
+        for(int i=0;i<4;++i){auto s=env->NewStringUTF(paths[i].c_str());if(!s)return nullptr;env->SetObjectArrayElement(out,i,s);env->DeleteLocalRef(s);}
+        context.setLevelData(std::move(level));return out;
+    }catch(const std::exception& e){__android_log_print(ANDROID_LOG_ERROR,"FlingLevel","%s",e.what());return nullptr;}
+}
+#include "sys/LoaderImage.h"
+extern "C" JNIEXPORT jintArray JNICALL Java_com_bigbluebubble_flingathing_FlingActivity_decodePvr(JNIEnv* env,jclass,jbyteArray data){
+    if(!data)return nullptr;
+    try{
+        std::vector<std::uint8_t> bytes(env->GetArrayLength(data));
+        env->GetByteArrayRegion(data,0,bytes.size(),reinterpret_cast<jbyte*>(bytes.data()));
+        sys::LoaderPVR loader;
+        if(env->ExceptionCheck()||!loader.useHeader(bytes,false,false))return nullptr;
+        auto image=loader.takeImage();
+        if(image.width<=0||image.height<=0||image.pixels.size()>4194304)return nullptr;
+        std::vector<jint> pixels;pixels.reserve(image.pixels.size()+2);pixels.push_back(image.width);pixels.push_back(image.height);
+        for(auto c:image.pixels)pixels.push_back(jint((unsigned(c.a)<<24)|(unsigned(c.r)<<16)|(unsigned(c.g)<<8)|c.b));
+        auto out=env->NewIntArray(pixels.size());if(out)env->SetIntArrayRegion(out,0,pixels.size(),pixels.data());return out;
+    }catch(...){return nullptr;}
 }

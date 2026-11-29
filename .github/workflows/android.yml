@@ -117,7 +117,7 @@ jobs:
         run: |
           python3 tools/stage_apk_assets.py assets.zip build/android-stage/assets
           build/asset-check/fling_asset_probe build/android-stage/assets
-      - name: Configure stable signing if available
+      - name: Configure permanent APK signing
         env:
           KEYSTORE_B64: ${{ secrets.FLING_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.FLING_KEYSTORE_PASSWORD }}
@@ -131,7 +131,8 @@ jobs:
             echo "::error::Both FLING_KEYSTORE_B64 and FLING_KEYSTORE_PASSWORD are required."
             exit 1
           else
-            echo "::warning::No stable signing key; test artifact only, do not install if you need in-place updates."
+            echo "::error::Stable signing secrets required for update-compatible APKs."
+            exit 1
           fi
       - name: Assemble APK
         working-directory: FlingaThing/android
@@ -168,7 +169,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.FLING_KEYSTORE != '' && 'FlingaThing-APK' || 'FlingaThing-disposable-debug-APK' }}
+          name: FlingaThing-APK
           path: FlingaThing/out/
           if-no-files-found: error
       - name: Publish stable-signed APK

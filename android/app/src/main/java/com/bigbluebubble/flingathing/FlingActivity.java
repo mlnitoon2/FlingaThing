@@ -28,6 +28,8 @@ public final class FlingActivity extends Activity {
     static native String takeOriginalMusic();
     static native String takeOriginalSound();
     static native void originalTitle();
+    static native String[] loadWorld(byte[] data);
+    static native int[] decodePvr(byte[] data);
     static native int takeFeed();
     static native int[] feedingStats();
     static native boolean feedFruit();
@@ -83,6 +85,7 @@ public final class FlingActivity extends Activity {
             music=new MediaPlayer();music.setDataSource(a.getFileDescriptor(),a.getStartOffset(),a.getLength());music.setLooping(true);music.prepare();music.start();
         }catch(Exception ex){if(music!=null)music.release();music=null;}
     }
+    private Bitmap pvr(String path){int[] p=decodePvr(bytes(path+".pvr"));if(p==null||p.length<3||p[0]*p[1]!=p.length-2)return null;return Bitmap.createBitmap(p,2,p[0],p[0],p[1],Bitmap.Config.ARGB_8888);}
     private Bitmap bitmap(String path){try(InputStream s=getAssets().open(path)){return BitmapFactory.decodeStream(s);}catch(IOException e){return null;}}
     private byte[] bytes(String path){
         try(InputStream s=getAssets().open(path);ByteArrayOutputStream o=new ByteArrayOutputStream()){
@@ -99,6 +102,7 @@ public final class FlingActivity extends Activity {
         final Bitmap bg=bitmap("gfx/menus/menu_BG00.png"), title=bitmap("gfx/menus/title01.png"),
               bubble=bitmap("gfx/bubble_particle.png"),
               atlas=bitmap("gfx/gameSprites1.png");
+        Bitmap worldSheet;
         Bitmap player=bitmap("gfx/thing/thing01_sheet.png"),gameBackground=bg;
         final int[] pauseCell=cell(string("xml_resources/gameSprites1.xml"),"pause01.png");
         final String[] titlePaths=loadTitle(bytes("xml_bin/movingtitle.bin"));
@@ -134,12 +138,14 @@ public final class FlingActivity extends Activity {
         void text(Canvas c,String s,float x,float y,float size){p.setColor(Color.WHITE);p.setTextSize(size);p.setTypeface(Typeface.DEFAULT_BOLD);p.setShadowLayer(2,1,1,Color.BLACK);c.drawText(s,x,y,p);p.clearShadowLayer();}
         void start(){
             int[] selected=useOriginal?originalSelection():new int[]{1,0,0};
+            String[] world=loadWorld(bytes("xml_bin/level"+selected[1]+".bin"));
+            worldSheet=world==null?null:pvr(world[1]);
             resetWithUpgrades((int)System.nanoTime(),selected[2]);
             Bitmap sprite=bitmap("gfx/thing/thing0"+selected[0]+"_sheet.png");
             if(sprite!=null)player=sprite;
             gameBackground=bitmap("gfx/menus/menu_BG0"+selected[1]+".png");
             state=frame(0);playing=true;paused=false;last=0;animationTime=0;
-            if(!useOriginal||originalMusicOn())playMusic(new String[]{"music","cave_music","last_world_music"}[selected[1]]);
+            if(!useOriginal||originalMusicOn())playMusic(world==null?"music":world[0].substring(world[0].lastIndexOf('/')+1));
             else if(music!=null)music.pause();
             invalidate();
         }
@@ -198,9 +204,10 @@ public final class FlingActivity extends Activity {
                 long now=System.nanoTime();float dt=last==0?0:(now-last)/1e9f;last=now;
                 state=frame(paused?0:dt);
                 if(!paused)animationTime+=Math.min(dt,.1f);
+                if(worldSheet!=null){float offset=state[7]-320*(1-state[8]);float h=worldSheet.getHeight()*320f/worldSheet.getWidth();float y=((offset%h)+h)%h;for(float top=y-h;top<480;top+=h)image(c,worldSheet,null,0,top,320,h);}
                 if(state[3]>best){best=(int)state[3];getPreferences(0).edit().putInt("best",best).apply();}
-                for(int i=7;i+2<state.length;i+=3){
-                    float x=state[i],y=state[i+1];p.setColor(0x9989eaff);c.drawCircle(x,y,14,p);image(c,state[i+2]!=0?fruitIcon:bubble,null,x-16,y-16,32,32);
+                for(int i=9;i+3<state.length;i+=4){
+                    float x=state[i],y=state[i+1];p.setColor(0x9989eaff);float r=16*state[i+3];c.drawCircle(x,y,r*.875f,p);image(c,state[i+2]!=0?fruitIcon:bubble,null,x-r,y-r,r*2,r*2);
                 }
                 float x=state[0],y=state[1];
                 if(drag){p.setColor(Color.WHITE);p.setStrokeWidth(2);c.drawLine(x,y,x-(tx-downX),y-(ty-downY),p);}
@@ -237,7 +244,7 @@ public final class FlingActivity extends Activity {
                 if(state[5]!=0){start();return true;}
                 if(paused){paused=false;last=0;invalidate();return true;}
                 if(x>278&&y<48){paused=true;drag=false;invalidate();return true;}
-                drag=state[6]==0&&Math.hypot(x-state[0],y-state[1])<75;
+                drag=state[6]==0&&state[8]>=1&&Math.hypot(x-state[0],y-state[1])<75;
                 downX=tx=x;downY=ty=y;return true;
             case MotionEvent.ACTION_MOVE:tx=x;ty=y;invalidate();return true;
             case MotionEvent.ACTION_UP:if(!playing){boolean go=titlePressed&&x>=78&&x<=242&&y>=305&&y<=395;titlePressed=false;if(go)start();else invalidate();return true;}if(drag)fling(x-downX,y-downY);drag=false;invalidate();return true;

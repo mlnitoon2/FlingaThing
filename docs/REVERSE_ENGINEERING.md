@@ -54,3 +54,7 @@ The original Lua uses zero-based item indices and a one-based character argument
 ## Pass 6
 
 Original feeding menu scripts reference getTotalFruit, getHunger (cap 50), setLastFedChar and loadFeedingGround. The original localization confirms fruit is collected in gameplay, then fed to earn stars. The first implementation connects these callbacks to a portable save and a temporary feeding screen using original portrait and fruit art. Fruit spawning, score and star conversion are provisional rather than recovered constants. Full FeedingContext physics, bubble feeding, original feeding animation and the original save ABI are still incomplete.
+
+## Pass 7: world tables
+
+All three world BINs share four aligned resource strings, a count of eight float pairs, ten count-prefixed pattern arrays of 24-byte records (five float32 values and a u32 flag), and a shared 72-byte trailer (three float pairs and eleven u32 words). World counts are 231, 254, 263 placements. levelData.bin starts with four (1,0) u32 pairs and contains seven patterns using the same body. All files decode through EOF. The first two floats are positions; next two are provisionally interpreted as velocity, fifth as scale, and final word is always zero. Auxiliary pairs and trailer are preserved but semantics are unknown. Original world textures are 1024x1024 PVRTC4 PVRs, decoded through Hydra. Pattern order, fruit placement, sheet tiling and scrolling timing are provisional; original atlas section mapping remains unknown.
