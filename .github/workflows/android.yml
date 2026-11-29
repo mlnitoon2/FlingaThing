@@ -146,7 +146,17 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk out/FlingaThing.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs out/FlingaThing.apk | tee out/signing.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging out/FlingaThing.apk | tee out/manifest.txt
-          grep -F "package: name='com.bigbluebubble.flingathing'" out/manifest.txt
+          grep -F "package: name='com.bigbluebubble.flingathing' versionCode='${GITHUB_RUN_NUMBER}'" out/manifest.txt
+          if [[ -n "${FLING_KEYSTORE:-}" ]]; then
+            fingerprint="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' out/signing.txt)"
+            test -n "$fingerprint"
+            if [[ -f apk-signing-sha256.txt ]]; then
+              test "$fingerprint" = "$(cat apk-signing-sha256.txt)" || { echo "::error::Signing certificate changed; refusing update"; exit 1; }
+            fi
+          elif [[ -f apk-signing-sha256.txt ]]; then
+            echo "::error::Existing stable signing key is required; refusing mismatched test APK."
+            exit 1
+          fi
           python3 - <<'PY'
           import pathlib, zipfile, hashlib
           stage=pathlib.Path('build/android-stage/assets')
@@ -158,7 +168,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: FlingaThing-APK
+          name: ${{ env.FLING_KEYSTORE != '' && 'FlingaThing-APK' || 'FlingaThing-disposable-debug-APK' }}
           path: FlingaThing/out/
           if-no-files-found: error
       - name: Publish stable-signed APK
