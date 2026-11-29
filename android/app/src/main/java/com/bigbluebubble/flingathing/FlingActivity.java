@@ -16,6 +16,8 @@ public final class FlingActivity extends Activity {
     static native int[] cell(String xml,String name);
     static native boolean loadPlayerAnimations(byte[] data);
     static native int[] playerFrame(float seconds);
+    static native String[] loadTitle(byte[] data);
+    static native float[] titleFrame(float seconds);
     private GameView game;
     private MediaPlayer music;
     @Override public void onCreate(Bundle b){
@@ -50,6 +52,17 @@ public final class FlingActivity extends Activity {
               player=bitmap("gfx/thing/thing01_sheet.png"), bubble=bitmap("gfx/bubble_particle.png"),
               atlas=bitmap("gfx/gameSprites1.png");
         final int[] pauseCell=cell(string("xml_resources/gameSprites1.xml"),"pause01.png");
+        final String[] titlePaths=loadTitle(bytes("xml_bin/movingtitle.bin"));
+        final Bitmap[] titleLayers=loadTitleLayers();
+        final Bitmap buttons=bitmap("gfx/textSpritesTemp_en.png");
+        boolean titlePressed=false;
+        float titleTime=0;
+        Bitmap[] loadTitleLayers(){
+            if(titlePaths==null)return new Bitmap[0];
+            Bitmap[] result=new Bitmap[titlePaths.length];
+            for(int i=0;i<result.length;i++)result[i]=bitmap(titlePaths[i]);
+            return result;
+        }
         boolean playing=false,drag=false,active=true,paused=false;
         float downX,downY,tx,ty,scale=1,ox,oy;
         long last=0;
@@ -65,7 +78,27 @@ public final class FlingActivity extends Activity {
             c.save();c.translate(ox,oy);c.scale(scale,scale);c.clipRect(0,0,320,480);
             image(c,bg,null,0,0,320,480);
             if(!playing){
-                image(c,title,null,0,15,320,300);text(c,"PLAY",130,345,25);text(c,"High score: "+best,82,400,18);
+                long now=System.nanoTime();
+                if(last!=0)titleTime+=Math.min(.1f,(now-last)/1e9f);
+                last=now;
+                float[] layers=titleFrame(titleTime);
+                boolean drawn=false;
+                if(layers!=null)for(int i=0;i+11<layers.length;i+=12){
+                    int index=(int)layers[i];
+                    if(index<0||index>=titleLayers.length||titleLayers[index]==null)continue;
+                    Bitmap b=titleLayers[index];
+                    int x=(int)layers[i+8],y=(int)layers[i+9],w=(int)layers[i+10],h=(int)layers[i+11];
+                    if(w<=0||h<=0){x=y=0;w=b.getWidth();h=b.getHeight();}
+                    if(x<0||y<0||x+w>b.getWidth()||y+h>b.getHeight())continue;
+                    Matrix m=new Matrix();m.setValues(new float[]{layers[i+1],layers[i+3],layers[i+5],layers[i+2],layers[i+4],layers[i+6],0,0,1});
+                    c.save();c.concat(m);p.setAlpha(Math.max(0,Math.min(255,Math.round(layers[i+7]*2.55f))));
+                    c.drawBitmap(b,new Rect(x,y,x+w,y+h),new RectF(0,0,w,h),p);
+                    p.setAlpha(255);c.restore();drawn=true;
+                }
+                if(!drawn)image(c,title,null,0,15,320,300);
+                if(buttons!=null)image(c,buttons,new Rect(2,titlePressed?684:592,166,titlePressed?774:682),78,305,164,90);
+                else text(c,"PLAY",130,345,25);
+                text(c,"High score: "+best,82,460,18);
             }else{
                 long now=System.nanoTime();float dt=last==0?0:(now-last)/1e9f;last=now;
                 state=frame(paused?0:dt);
@@ -85,20 +118,21 @@ public final class FlingActivity extends Activity {
                 else text(c,"II",288,28,22);
                 if(paused||state[5]!=0){p.setColor(0xAA000000);c.drawRect(0,0,320,480,p);text(c,paused?"Paused":"Game Over",90,210,26);text(c,paused?"Tap to resume":"Tap to retry",95,255,19);}
             }
-            c.restore();if(playing&&!paused&&active&&state[5]==0)postInvalidateOnAnimation();
+            c.restore();if(active&&(!playing||(!paused&&state[5]==0)))postInvalidateOnAnimation();
         }
         @Override public boolean onTouchEvent(android.view.MotionEvent e){
             float x=(e.getX()-ox)/scale,y=(e.getY()-oy)/scale;
             switch(e.getActionMasked()){
             case MotionEvent.ACTION_DOWN:
-                if(!playing||state[5]!=0){start();return true;}
+                if(!playing){titlePressed=x>=78&&x<=242&&y>=305&&y<=395;invalidate();return true;}
+                if(state[5]!=0){start();return true;}
                 if(paused){paused=false;last=0;invalidate();return true;}
                 if(x>278&&y<48){paused=true;drag=false;invalidate();return true;}
                 drag=state[6]==0&&Math.hypot(x-state[0],y-state[1])<75;
                 downX=tx=x;downY=ty=y;return true;
             case MotionEvent.ACTION_MOVE:tx=x;ty=y;invalidate();return true;
-            case MotionEvent.ACTION_UP:if(drag)fling(x-downX,y-downY);drag=false;invalidate();return true;
-            case MotionEvent.ACTION_CANCEL:drag=false;invalidate();return true;
+            case MotionEvent.ACTION_UP:if(!playing){boolean go=titlePressed&&x>=78&&x<=242&&y>=305&&y<=395;titlePressed=false;if(go)start();else invalidate();return true;}if(drag)fling(x-downX,y-downY);drag=false;invalidate();return true;
+            case MotionEvent.ACTION_CANCEL:titlePressed=false;drag=false;invalidate();return true;
             default:return true;
             }
         }

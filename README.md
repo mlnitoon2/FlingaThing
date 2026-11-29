@@ -4,9 +4,9 @@ An unofficial native reconstruction of Big Blue Bubble's Fling a Thing, based on
 
 ## Current progress
 
-![Estimated reimplementation](https://img.shields.io/badge/reimplemented-6%25-blue)
+![Estimated reimplementation](https://img.shields.io/badge/reimplemented-9%25-blue)
 
-**Estimated game reconstruction: 6% (Pass 1).** This is a provisional behavior estimate, not binary instruction coverage. The first native implementation covers a bounded drag/fling, shot accounting (original default: 10), bubble collection, basic level advancement, and a minimal title/game/game-over shell using original art. Movement constants, bubble layouts, score values and screen transitions are approximations. The binary sprite-frame parser reads the original player frame timings; state-to-animation mapping is still provisional. Original physics, full animations, MenuRedux, world generation, feeding, store and save format are not yet restored. No Android device run has been verified.
+**Estimated game reconstruction: 9% (Pass 2).** This is a provisional behavior estimate, not binary instruction coverage. The first native implementation covers a bounded drag/fling, shot accounting (original default: 10), bubble collection, basic level advancement, and a minimal title/game/game-over shell using original art. Movement constants, bubble layouts, score values and screen transitions are approximations. Pass 2 connects the original Rev0 movingtitle.bin to the Android title preview, uses original Play button atlas frames, and moves packed frame decoding to HydraLegacy. HydraLegacy also supports early named sprite catalogs and menu texture mappings. Full MenuRedux UI navigation is not connected on Android yet. The binary sprite-frame parser reads the original player frame timings; state-to-animation mapping is still provisional. Original physics, full animations, MenuRedux, world generation, feeding, store and save format are not yet restored. No Android device run has been verified.
 
 The original executable is ARMv6/ARMv7 Mach-O and uses Hydra, including Box2D-backed physics, Lua/SWIG and MenuRedux. See [binary findings](docs/REVERSE_ENGINEERING.md).
 
