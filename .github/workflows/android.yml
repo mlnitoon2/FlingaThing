@@ -10,21 +10,52 @@ concurrency:
   group: fling-apk-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  host:
+  format:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y clang-format-18
+          python3 tools/format.py --clang-format clang-format-18
+          python3 tools/format.py --check --clang-format clang-format-18
+      - name: Commit formatting on main
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$(git rev-parse HEAD)"
+          git add -u
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Style: format C++ with clang-format 18'
+            git push origin HEAD:main
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        id: formatted
+    outputs:
+      sha: ${{ steps.formatted.outputs.sha || github.sha }}
+  host:
+    needs: format
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.format.outputs.sha }}
       - run: cmake -S . -B build/host -DFLING_USE_HYDRA=OFF -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build/host --parallel 4
       - run: ctest --test-dir build/host --output-on-failure
   apk:
-    needs: host
+    needs: [format, host]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           path: FlingaThing
+          ref: ${{ needs.format.outputs.sha }}
       - name: Stage original assets
         working-directory: FlingaThing
         run: python3 tools/stage_apk_assets.py assets.zip build/android-stage/assets

@@ -12,7 +12,7 @@ The original executable is ARMv6/ARMv7 Mach-O and uses Hydra, including Box2D-ba
 
 ## Build
 
-See [build instructions](docs/BUILDING.md). The Android workflow is configured to stage a root `assets.zip` and build an ARM64 APK. The archive must be uploaded separately; the source-only commit does not include it. [Build logs](https://github.com/mlnitoon2/FlingaThing/actions/workflows/android.yml).
+See [build instructions](docs/BUILDING.md). The Android workflow is configured to stage a root `assets.zip` and build an ARM64 APK. Upload either assets.zip or both assets.zip.part01 and assets.zip.part02 to the repository root; CI reconstructs and validates the split archive. The C++ formatting job uses clang-format 18 before the build. [Build logs](https://github.com/mlnitoon2/FlingaThing/actions/workflows/android.yml).
 
 ## Layout
 

@@ -1,5 +1,16 @@
-import pathlib, sys, zipfile
+import hashlib, pathlib, sys, zipfile
 source,destination=map(pathlib.Path,sys.argv[1:3])
+if not source.is_file():
+    parts=[source.with_name(source.name+f".part{i:02}") for i in (1,2)]
+    if not all(p.is_file() for p in parts):
+        raise FileNotFoundError("Upload assets.zip or BOTH assets.zip.part01 and assets.zip.part02 to repository root")
+    with source.open("wb") as out:
+        for p in parts:
+            with p.open("rb") as inp:
+                while chunk:=inp.read(1024*1024):out.write(chunk)
+    if hashlib.sha256(source.read_bytes()).hexdigest()!="d305bdb89e1f420f6586b9c5af55f5e821877287bded14e08b75f4c574895d2e":
+        source.unlink()
+        raise ValueError("Split archive checksum mismatch")
 destination.mkdir(parents=True,exist_ok=True)
 with zipfile.ZipFile(source) as z:
     if z.testzip():raise ValueError("Asset ZIP CRC failure")

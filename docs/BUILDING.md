@@ -2,7 +2,7 @@
 
 Clone this repository alongside HydraLegacy. Android requires JDK 17, Gradle 8.9, SDK 35, build-tools 35.0.0, NDK 28.2.13676358 and CMake 3.22.1. The workflow checks out the private HydraLegacy repository using this project's HYDRA_REPO_TOKEN secret (read-only access to HydraLegacy).
 
-Original assets must be supplied separately as root assets.zip, with assets/ as its internal root. Generate it from your own IPA with:
+Original assets must be supplied separately as root assets.zip, with assets/ as its internal root. GitHub browser uploads may instead supply assets.zip.part01 (20 MiB) and assets.zip.part02; the staging tool joins and verifies the original archive. Generate it from your own IPA with:
 
     python tools/import_ipa.py path/to/original.ipa --out assets.zip
 
