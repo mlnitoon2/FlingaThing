@@ -15,3 +15,7 @@ Host game-model tests (no Hydra checkout required):
 Android builds stage all 412 assets, link HydraLegacy, and produce an ARM64 test APK artifact. For automatic repository-root publication and upgrade compatibility, configure FLING_KEYSTORE_B64 (a base64 PKCS12 keystore with alias flingathing) and FLING_KEYSTORE_PASSWORD (same key and store password). Back up the key privately. CI verifies the APK and all assets, and pins the stable signer fingerprint before subsequent publication. Debug signing is not stable between clean runners.
 
 This pass uses an Android Canvas host and Hydra XML parsing, not the original Hydra renderer or Box2D simulation yet.
+
+## Browser upload without Git
+
+Run `python tools/prepare_browser_upload.py path/to/original.ipa` and upload the generated 20 MiB parts in one GitHub browser commit. No chat download is required. CI verifies a canonical SHA-256 of the 412 uncompressed files rather than ZIP compression metadata. Native compilation now occurs before asset staging, allowing build errors to be diagnosed even when the archive is missing.

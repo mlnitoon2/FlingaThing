@@ -1,6 +1,7 @@
 #pragma once
 #include "sys/menu_redux/MenuReduxContext.h"
 #include "sys/gfx/Gfx.h"
+#include "sys/store/StoreData.h"
 #include <filesystem>
 #include <string>
 namespace game {
@@ -31,6 +32,8 @@ namespace game {
         sys::gfx::Image image_{320, 480, {0, 0, 0, 255}};
         bool start_ = false, music_ = true, sound_ = true, first_ = true;
         std::string musicRequest_, soundRequest_;
-        int world_ = 0;
+        sys::store::StoreData store_;
+        const sys::store::StoreItem* item(const std::string& group,int index) const;
+        int world_ = 0, character_=1;
     };
 } // namespace game

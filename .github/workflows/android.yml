@@ -56,13 +56,10 @@ jobs:
         with:
           path: FlingaThing
           ref: ${{ needs.format.outputs.sha }}
-      - name: Stage original assets
-        working-directory: FlingaThing
-        run: python3 tools/stage_apk_assets.py assets.zip build/android-stage/assets
       - uses: actions/checkout@v4
         with:
           repository: mlnitoon2/HydraLegacy
-          ref: 05bc3937ee0275971401ae79e1f494a8ca82beeb
+          ref: ba4122a6a84ab4c2cdd19dc0d87368a74d9df907
           token: ${{ secrets.HYDRA_REPO_TOKEN || github.token }}
           path: HydraLegacy
           persist-credentials: false
@@ -88,7 +85,7 @@ jobs:
           sudo apt-get install -y ninja-build zlib1g-dev libexpat1-dev libpng-dev liblua5.1-0-dev libfreetype6-dev
           cmake -S . -B build/asset-check -G Ninja -DFLING_USE_HYDRA=ON -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release
           cmake --build build/asset-check --target fling_asset_probe --parallel 4
-          build/asset-check/fling_asset_probe build/android-stage/assets
+
       - name: Compile native game and Hydra
         working-directory: FlingaThing
         run: |
@@ -99,6 +96,11 @@ jobs:
           "$ANDROID_HOME/cmake/3.22.1/bin/cmake" --build build/android --target flingathing --parallel 4
           mkdir -p build/android-stage/jniLibs/arm64-v8a
           cp build/android/libflingathing.so build/android-stage/jniLibs/arm64-v8a/
+      - name: Stage and verify original assets
+        working-directory: FlingaThing
+        run: |
+          python3 tools/stage_apk_assets.py assets.zip build/android-stage/assets
+          build/asset-check/fling_asset_probe build/android-stage/assets
       - name: Configure stable signing if available
         env:
           KEYSTORE_B64: ${{ secrets.FLING_KEYSTORE_B64 }}
