@@ -27,3 +27,8 @@ elseif(BUILD_TESTING)
     target_link_libraries(fling_tests PRIVATE fling_game)
     add_test(NAME fling_gameplay COMMAND fling_tests)
 endif()
+
+if(FLING_USE_HYDRA AND NOT ANDROID)
+    add_executable(fling_asset_probe tools/asset_probe.cpp)
+    target_link_libraries(fling_asset_probe PRIVATE fling_game)
+endif()

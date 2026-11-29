@@ -50,6 +50,14 @@ jobs:
           if [[ ! -x "$SDKMANAGER" ]]; then SDKMANAGER="$(command -v sdkmanager)"; fi
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+      - name: Verify original menu resources with Hydra
+        working-directory: FlingaThing
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ninja-build zlib1g-dev libexpat1-dev libpng-dev liblua5.1-0-dev libfreetype6-dev
+          cmake -S . -B build/asset-check -G Ninja -DFLING_USE_HYDRA=ON -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/asset-check --target fling_asset_probe --parallel 4
+          build/asset-check/fling_asset_probe build/android-stage/assets
       - name: Compile native game and Hydra
         working-directory: FlingaThing
         run: |
