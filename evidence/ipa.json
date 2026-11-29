@@ -1,0 +1,27 @@
+{
+  "bundle": "com.bigbluebubble.Fling-a-Thing",
+  "version": "1.0",
+  "minimum_ios": "3.0",
+  "binary_sha256": "6615b0a996171cac1db2321ed931f765cf8c19b32e0c362cda4775693075ac6e",
+  "slices": [
+    {
+      "arch": "armv6",
+      "offset": 4096,
+      "size": 4643584
+    },
+    {
+      "arch": "armv7",
+      "offset": 4648960,
+      "size": 4695984
+    }
+  ],
+  "assets": {
+    "count": 412,
+    "uncompressed_bytes": 35531984,
+    "archive_bytes": 34025178,
+    "archive_sha256": "d305bdb89e1f420f6586b9c5af55f5e821877287bded14e08b75f4c574895d2e"
+  },
+  "engine": "Hydra",
+  "project": "Suckies_New",
+  "physics": "Box2D"
+}

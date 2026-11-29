@@ -1,0 +1,20 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.bigbluebubble.flingathing'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.bigbluebubble.flingathing'
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    sourceSets {
+        main {
+            assets.srcDirs = ['../../build/android-stage/assets']
+            jniLibs.srcDirs = ['../../build/android-stage/jniLibs']
+        }
+    }
+    androidResources { noCompress += ['mp3','wav','bin','pvr'] }
+}

@@ -1,0 +1,11 @@
+build/
+out/
+assets/
+.gradle/
+android/.gradle/
+android/app/build/
+android/local.properties
+*.ipa
+*.p12
+*.jks
+__pycache__/
