@@ -2,34 +2,49 @@
 #include <vector>
 #include <cstdint>
 namespace game {
-struct Vec2 { float x=0, y=0; };
-struct PlayerEntity {
-    Vec2 position{160,420}, velocity{};
-    bool flying=false;
-};
-struct CollectableEntity {
-    Vec2 position;
-    bool collected=false;
-};
-class GameplayContext {
-public:
-    explicit GameplayContext(unsigned seed=1);
-    void reset(unsigned seed=1, int extraShots=0);
-    bool fling(Vec2 pull);
-    void update(float elapsed);
-    const PlayerEntity& player() const { return player_; }
-    const std::vector<CollectableEntity>& bubbles() const { return bubbles_; }
-    int shots() const { return shots_; }
-    int score() const { return score_; }
-    int level() const { return level_; }
-    bool gameOver() const { return shots_==0 && !player_.flying; }
-private:
-    void populate();
-    void step(float dt);
-    std::uint32_t rng_=1;
-    PlayerEntity player_;
-    std::vector<CollectableEntity> bubbles_;
-    int shots_=10, score_=0, level_=1;
-    float accumulator_=0;
-};
-}
+    struct Vec2 {
+        float x = 0, y = 0;
+    };
+    struct PlayerEntity {
+        Vec2 position{160, 420}, velocity{};
+        bool flying = false;
+    };
+    struct CollectableEntity {
+        Vec2 position;
+        bool collected = false;
+    };
+    class GameplayContext {
+      public:
+        explicit GameplayContext(unsigned seed = 1);
+        void reset(unsigned seed = 1, int extraShots = 0);
+        bool fling(Vec2 pull);
+        void update(float elapsed);
+        const PlayerEntity &player() const {
+            return player_;
+        }
+        const std::vector<CollectableEntity> &bubbles() const {
+            return bubbles_;
+        }
+        int shots() const {
+            return shots_;
+        }
+        int score() const {
+            return score_;
+        }
+        int level() const {
+            return level_;
+        }
+        bool gameOver() const {
+            return shots_ == 0 && !player_.flying;
+        }
+
+      private:
+        void populate();
+        void step(float dt);
+        std::uint32_t rng_ = 1;
+        PlayerEntity player_;
+        std::vector<CollectableEntity> bubbles_;
+        int shots_ = 10, score_ = 0, level_ = 1;
+        float accumulator_ = 0;
+    };
+} // namespace game

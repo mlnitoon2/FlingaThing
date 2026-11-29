@@ -7,37 +7,51 @@
 #include <iostream>
 #include <stdexcept>
 using namespace sys;
-void check(bool b,const char* why){if(!b)throw std::runtime_error(why);}
-int main(int argc,char** argv){
-    if(argc!=2)return 2;
-    std::filesystem::path root=argv[1];
-    for(auto name:{"movingtitle","bbb_splash","loading_animation","intro_anim","outro_anim","flutes_anim","level_complete_dance","logo_anim_horizontal","logo_anim_vertical"}){
-        auto file=root/"xml_bin"/(std::string(name)+".bin");
-        auto a=res::ResourceAEAnim::Create(file,res::AEFormat::Rev0);
-        check(!a.comps.empty(),"Missing composition");
-        auto automatic=res::ResourceAEAnim::Create(file);
-        check(automatic.comps.size()==a.comps.size(),"Auto composition count");
-        if(std::string(name)=="movingtitle"){
-            auto& c=a.comps.front();
-            check(a.images.size()==7&&c.layers.size()==7&&c.width==320&&c.height==480,"Original title composition mismatch");
-            gfx::CompositionPose p(c,1.f);check(p.layers().size()==7,"Title pose count");
+void check(bool b, const char *why) {
+    if (!b)
+        throw std::runtime_error(why);
+}
+int main(int argc, char **argv) {
+    if (argc != 2)
+        return 2;
+    std::filesystem::path root = argv[1];
+    for (auto name :
+         {"movingtitle", "bbb_splash", "loading_animation", "intro_anim", "outro_anim",
+          "flutes_anim", "level_complete_dance", "logo_anim_horizontal", "logo_anim_vertical"}) {
+        auto file = root / "xml_bin" / (std::string(name) + ".bin");
+        auto a = res::ResourceAEAnim::Create(file, res::AEFormat::Rev0);
+        check(!a.comps.empty(), "Missing composition");
+        auto automatic = res::ResourceAEAnim::Create(file);
+        check(automatic.comps.size() == a.comps.size(), "Auto composition count");
+        if (std::string(name) == "movingtitle") {
+            auto &c = a.comps.front();
+            check(a.images.size() == 7 && c.layers.size() == 7 && c.width == 320 && c.height == 480,
+                  "Original title composition mismatch");
+            gfx::CompositionPose p(c, 1.f);
+            check(p.layers().size() == 7, "Title pose count");
         }
-        std::cout<<name<<": "<<a.comps.size()<<" composition(s), auto="<<res::formatName(automatic.format)<<"\n";
+        std::cout << name << ": " << a.comps.size()
+                  << " composition(s), auto=" << res::formatName(automatic.format) << "\n";
     }
-    auto p=res::parseBinarySpriteAnimations(File::readAll(root/"xml_bin/player_sprite_anim.bin"));
-    check(p.size()==11&&p.front().frames.size()==4,"Original player frames mismatch");
+    auto p =
+        res::parseBinarySpriteAnimations(File::readAll(root / "xml_bin/player_sprite_anim.bin"));
+    check(p.size() == 11 && p.front().frames.size() == 4, "Original player frames mismatch");
     res::ResourceLoader empty;
     res::AnimationLoader list;
-    check(list.Load((root/"xml_resources/suckies_animation.xml").string().c_str(),empty),"Catalog load failed");
-    check(list.animations.size()==44,"Catalog count mismatch");
-    auto play=list.FindAnimationDataByID(list.FindAnimationDataIDByName("BUTTON_PLAY"));
-    check(play&&play->frames.size()==2&&play->frames[0].cellName=="text_button_play.png"&&play->frames[1].cellName=="text_button_play_b.png","Play animation mismatch");
-    auto atlas=res::ResourceSpriteSheet::Create(root/"xml_resources/textSpritesAnim.xml");
-    check(atlas.findSpriteByName(play->frames[0].cellName)!=nullptr,"Play cell missing");
+    check(list.Load((root / "xml_resources/suckies_animation.xml").string().c_str(), empty),
+          "Catalog load failed");
+    check(list.animations.size() == 44, "Catalog count mismatch");
+    auto play = list.FindAnimationDataByID(list.FindAnimationDataIDByName("BUTTON_PLAY"));
+    check(play && play->frames.size() == 2 && play->frames[0].cellName == "text_button_play.png" &&
+              play->frames[1].cellName == "text_button_play_b.png",
+          "Play animation mismatch");
+    auto atlas = res::ResourceSpriteSheet::Create(root / "xml_resources/textSpritesAnim.xml");
+    check(atlas.findSpriteByName(play->frames[0].cellName) != nullptr, "Play cell missing");
     menu_redux::MenuRuntime menu(root);
     menu.loadNamedAnimations("xml_resources/suckies_animation.xml");
-    menu.mapAnimationTexture("gfx/textSpritesTemp","xml_resources/textSpritesAnim.xml","gfx/textSpritesTemp_en.png");
-    menu.load(root/"menus/suckies_title_screen.xml");
-    check(menu.find(menu.root(),"PlayButton")!=0,"Title template not expanded");
-    std::cout<<"Original menu resource probe passed\n";
+    menu.mapAnimationTexture("gfx/textSpritesTemp", "xml_resources/textSpritesAnim.xml",
+                             "gfx/textSpritesTemp_en.png");
+    menu.load(root / "menus/suckies_title_screen.xml");
+    check(menu.find(menu.root(), "PlayButton") != 0, "Title template not expanded");
+    std::cout << "Original menu resource probe passed\n";
 }
