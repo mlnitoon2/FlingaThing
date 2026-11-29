@@ -97,7 +97,10 @@ int main() {
         std::ofstream bad(file);
         bad << "FLING_PROGRESS 1\n-99 1 0 1 0 1 1 1 0\n";
     }
-    check(!loaded.load(file) && loaded.stars == 50);
+    check(!loaded.load(file) && loaded.stars == 51);
+    {std::ofstream v1(file);v1<<"FLING_PROGRESS 1\n50 1 0 1 2 1 1 1 0\n";}
+    check(loaded.load(file)&&loaded.fruit==2&&loaded.hunger[1]==0);
+    loaded.hunger[0]=50;check(!loaded.feed(0)&&loaded.fruit==2);
     std::filesystem::remove(file);
     std::cout << "Pass 1 behavior checks passed\n";
 }
