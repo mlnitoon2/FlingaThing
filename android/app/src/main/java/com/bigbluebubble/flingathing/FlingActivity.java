@@ -409,7 +409,6 @@ public final class FlingActivity extends Activity {
         int[] originalPixels;
         Bitmap originalBitmap;
         int menuWidth = 320, menuHeight = 480;
-        boolean drawingMenu = false;
 
         void updateMenuViewport() {
             float fit = Math.min(getWidth() / 320f, getHeight() / 480f);
@@ -515,15 +514,13 @@ public final class FlingActivity extends Activity {
             c.drawColor(Color.BLACK);
             if (getWidth() <= 0 || getHeight() <= 0)
                 return;
-            drawingMenu = false;
-            if (!playing && useOriginal) {
+            if (!playing && !feeding && useOriginal) {
                 long now = System.nanoTime();
                 float dt = last == 0 ? 0 : Math.min(.1f, (now - last) / 1e9f);
                 last = now;
                 updateMenuViewport();
                 if (originalBitmap != null
                     && renderOriginalMenu(dt, originalPixels, menuWidth, menuHeight)) {
-                    drawingMenu = true;
                     originalBitmap.setPixels(
                         originalPixels, 0, menuWidth, 0, 0, menuWidth, menuHeight);
                     image(c, originalBitmap, null, 0, 0, getWidth(), getHeight());
@@ -543,7 +540,6 @@ public final class FlingActivity extends Activity {
                     return;
                 }
                 useOriginal = false;
-                drawingMenu = false;
             }
 
             // Gameplay coordinates remain the original portrait 320x480 physics field.
