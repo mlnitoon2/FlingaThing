@@ -15,15 +15,19 @@ namespace game {
         bool collected = false;
         bool fruit = false;
         Vec2 velocity{};
-        float scale=1;
+        float scale = 1;
     };
     class GameplayContext {
       public:
         explicit GameplayContext(unsigned seed = 1);
         void reset(unsigned seed = 1, int extraShots = 0);
         void setLevelData(LevelData data);
-        float cameraOffset() const {return cameraOffset_;}
-        float scrollProgress() const {return scrollProgress_;}
+        float cameraOffset() const {
+            return cameraOffset_;
+        }
+        float scrollProgress() const {
+            return scrollProgress_;
+        }
         bool fling(Vec2 pull);
         void update(float elapsed);
         const PlayerEntity &player() const {
@@ -57,6 +61,6 @@ namespace game {
         int shots_ = 10, score_ = 0, level_ = 1, fruitCollected_ = 0;
         float accumulator_ = 0;
         LevelData worldData_;
-        float cameraOffset_=0,scrollProgress_=1;
+        float cameraOffset_ = 0, scrollProgress_ = 1;
     };
 } // namespace game

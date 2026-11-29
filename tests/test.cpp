@@ -38,14 +38,32 @@ int main() {
     }
     auto l = game::LevelData::parse(b);
     check(l.music == "a" && l.stars == "dddd");
-    auto putLevel=[&](uint32_t v){for(int i=0;i<4;++i)b.push_back((v>>(8*i))&255);};
-    auto floatLevel=[&](float v){uint32_t bits;std::memcpy(&bits,&v,4);putLevel(bits);};
-    putLevel(1);floatLevel(100);floatLevel(150);
-    putLevel(1);putLevel(1);for(float v:{160.f,210.f,0.f,0.f,1.5f})floatLevel(v);putLevel(0);
-    putLevel(0);for(int i=0;i<11;++i)putLevel(i);
-    auto world=game::LevelData::parse(b);
-    check(world.patterns.size()==1&&world.patterns[0][0].scale==1.5f&&world.tailWords[10]==10);
-    g.setLevelData(world);g.reset(7);check(g.bubbles().size()==2&&g.bubbles()[0].position.x==160);
+    auto putLevel = [&](uint32_t v) {
+        for (int i = 0; i < 4; ++i)
+            b.push_back((v >> (8 * i)) & 255);
+    };
+    auto floatLevel = [&](float v) {
+        uint32_t bits;
+        std::memcpy(&bits, &v, 4);
+        putLevel(bits);
+    };
+    putLevel(1);
+    floatLevel(100);
+    floatLevel(150);
+    putLevel(1);
+    putLevel(1);
+    for (float v : {160.f, 210.f, 0.f, 0.f, 1.5f})
+        floatLevel(v);
+    putLevel(0);
+    putLevel(0);
+    for (int i = 0; i < 11; ++i)
+        putLevel(i);
+    auto world = game::LevelData::parse(b);
+    check(world.patterns.size() == 1 && world.patterns[0][0].scale == 1.5f &&
+          world.tailWords[10] == 10);
+    g.setLevelData(world);
+    g.reset(7);
+    check(g.bubbles().size() == 2 && g.bubbles()[0].position.x == 160);
     b.resize(2);
     bool rejected = false;
     try {

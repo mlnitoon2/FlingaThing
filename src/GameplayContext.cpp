@@ -6,7 +6,9 @@ namespace game {
     GameplayContext::GameplayContext(unsigned seed) {
         reset(seed);
     }
-    void GameplayContext::setLevelData(LevelData data){worldData_=std::move(data);}
+    void GameplayContext::setLevelData(LevelData data) {
+        worldData_ = std::move(data);
+    }
     void GameplayContext::reset(unsigned seed, int extraShots) {
         rng_ = seed ? seed : 1;
         shots_ = 10 + std::clamp(extraShots, 0, 5);
@@ -14,7 +16,8 @@ namespace game {
         fruitCollected_ = 0;
         level_ = 1;
         accumulator_ = 0;
-        cameraOffset_=0;scrollProgress_=1;
+        cameraOffset_ = 0;
+        scrollProgress_ = 1;
         player_ = PlayerEntity{};
         populate();
     }
@@ -24,13 +27,17 @@ namespace game {
             rng_ = 1664525u * rng_ + 1013904223u;
             return float(rng_ >> 8) / 16777216.f;
         };
-        if(!worldData_.patterns.empty()){
-            const auto& pattern=worldData_.patterns[std::min(size_t(level_-1),worldData_.patterns.size()-1)];
-            for(const auto& p:pattern)bubbles_.push_back({{p.x,p.y},false,false,{p.motionX,p.motionY},p.scale});
-            // Fruit location and chance are not yet recovered: use the original auxiliary point table.
-            if(!worldData_.points.empty()){
-                const auto& point=worldData_.points[size_t(level_-1)%worldData_.points.size()];
-                bubbles_.push_back({{point.x,point.y},false,true,{},1});
+        if (!worldData_.patterns.empty()) {
+            const auto &pattern =
+                worldData_.patterns[std::min(size_t(level_ - 1), worldData_.patterns.size() - 1)];
+            for (const auto &p : pattern)
+                bubbles_.push_back({{p.x, p.y}, false, false, {p.motionX, p.motionY}, p.scale});
+            // Fruit location and chance are not yet recovered: use the original auxiliary point
+            // table.
+            if (!worldData_.points.empty()) {
+                const auto &point =
+                    worldData_.points[size_t(level_ - 1) % worldData_.points.size()];
+                bubbles_.push_back({{point.x, point.y}, false, true, {}, 1});
             }
             return;
         }
@@ -42,7 +49,8 @@ namespace game {
                                     (row * 4 + col + level_) % 7 == 0});
     }
     bool GameplayContext::fling(Vec2 pull) {
-        if (scrollProgress_<1 || player_.flying || shots_ <= 0 || !std::isfinite(pull.x) || !std::isfinite(pull.y))
+        if (scrollProgress_ < 1 || player_.flying || shots_ <= 0 || !std::isfinite(pull.x) ||
+            !std::isfinite(pull.y))
             return false;
         float length = std::hypot(pull.x, pull.y);
         if (length < 8.f || pull.y < 3.f)
@@ -64,16 +72,25 @@ namespace game {
         }
     }
     void GameplayContext::step(float dt) {
-        if(scrollProgress_<1){
-            scrollProgress_=std::min(1.f,scrollProgress_+dt*2.f);
+        if (scrollProgress_ < 1) {
+            scrollProgress_ = std::min(1.f, scrollProgress_ + dt * 2.f);
             return;
         }
-        for(auto& b:bubbles_)if(!b.collected){
-            b.position.x+=b.velocity.x*dt;b.position.y+=b.velocity.y*dt;
-            if(b.position.x<18||b.position.x>302){b.position.x=std::clamp(b.position.x,18.f,302.f);b.velocity.x=-b.velocity.x;}
-            if(b.position.y<45||b.position.y>335){b.position.y=std::clamp(b.position.y,45.f,335.f);b.velocity.y=-b.velocity.y;}
-        }
-        if (!player_.flying)return;
+        for (auto &b : bubbles_)
+            if (!b.collected) {
+                b.position.x += b.velocity.x * dt;
+                b.position.y += b.velocity.y * dt;
+                if (b.position.x < 18 || b.position.x > 302) {
+                    b.position.x = std::clamp(b.position.x, 18.f, 302.f);
+                    b.velocity.x = -b.velocity.x;
+                }
+                if (b.position.y < 45 || b.position.y > 335) {
+                    b.position.y = std::clamp(b.position.y, 45.f, 335.f);
+                    b.velocity.y = -b.velocity.y;
+                }
+            }
+        if (!player_.flying)
+            return;
         auto &p = player_.position;
         auto &v = player_.velocity;
         v.y += 650.f * dt;
@@ -92,7 +109,8 @@ namespace game {
             v.y = std::abs(v.y) * .7f;
         }
         for (auto &b : bubbles_)
-            if (!b.collected && std::hypot(p.x - b.position.x, p.y - b.position.y) < 13.f+16.f*b.scale) {
+            if (!b.collected &&
+                std::hypot(p.x - b.position.x, p.y - b.position.y) < 13.f + 16.f * b.scale) {
                 b.collected = true;
                 score_ += b.fruit ? 20 : 10;
                 if (b.fruit)
@@ -103,8 +121,12 @@ namespace game {
             p.y = 420;
             v = {};
             player_.flying = false;
-            if(std::all_of(bubbles_.begin(),bubbles_.end(),[](const auto& b){return b.fruit||b.collected;})){
-                ++level_;populate();cameraOffset_+=320;scrollProgress_=0;
+            if (std::all_of(bubbles_.begin(), bubbles_.end(),
+                            [](const auto &b) { return b.fruit || b.collected; })) {
+                ++level_;
+                populate();
+                cameraOffset_ += 320;
+                scrollProgress_ = 0;
             }
         }
     }

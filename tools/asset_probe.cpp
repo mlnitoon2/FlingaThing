@@ -69,18 +69,23 @@ int main(int argc, char **argv) {
           "Store group mismatch");
     check(storeData.GetItem("dongle")->price == 50 && storeData.GetItem("world2")->price == 200,
           "Original store price mismatch");
-    int totals[]={231,254,263};
-    for(int world=0;world<3;++world){
-        auto level=game::LevelData::parse(File::readAll(root/"xml_bin"/("level"+std::to_string(world)+".bin")));
-        check(level.patterns.size()==10&&level.points.size()==8&&level.tailPoints.size()==3,"Level structure mismatch");
-        size_t count=0;for(auto& pattern:level.patterns)count+=pattern.size();
-        check(count==size_t(totals[world]),"Original placement count mismatch");
-        auto image=gfx::loadAssetImage(root/level.background);
-        check(image.width==1024&&image.height==1024,"Original world PVR decode failed");
-        std::cout<<"World "<<world<<": "<<count<<" original placements\n";
+    int totals[] = {231, 254, 263};
+    for (int world = 0; world < 3; ++world) {
+        auto level = game::LevelData::parse(
+            File::readAll(root / "xml_bin" / ("level" + std::to_string(world) + ".bin")));
+        check(level.patterns.size() == 10 && level.points.size() == 8 &&
+                  level.tailPoints.size() == 3,
+              "Level structure mismatch");
+        size_t count = 0;
+        for (auto &pattern : level.patterns)
+            count += pattern.size();
+        check(count == size_t(totals[world]), "Original placement count mismatch");
+        auto image = gfx::loadAssetImage(root / level.background);
+        check(image.width == 1024 && image.height == 1024, "Original world PVR decode failed");
+        std::cout << "World " << world << ": " << count << " original placements\n";
     }
-    auto legacy=game::LevelData::parseLegacy(File::readAll(root/"xml_bin/levelData.bin"));
-    check(legacy.patterns.size()==7,"Legacy level patterns mismatch");
+    auto legacy = game::LevelData::parseLegacy(File::readAll(root / "xml_bin/levelData.bin"));
+    check(legacy.patterns.size() == 7, "Legacy level patterns mismatch");
     game::OriginalMenu original(root);
     check(original.top() != nullptr, "Original title host unavailable");
     check(original.progress().stars == 0, "Unexpected fresh star balance");
