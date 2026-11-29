@@ -73,7 +73,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: mlnitoon2/HydraLegacy
-          ref: 99f865da94519984de3cd0b110c0f80c7616032f
+          ref: 0046d54d6283efa823b1390c4f6b5e176dd080ed
           token: ${{ secrets.HYDRA_REPO_TOKEN }}
           path: HydraLegacy
           persist-credentials: false
@@ -99,8 +99,102 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y ninja-build zlib1g-dev libexpat1-dev libpng-dev liblua5.1-0-dev libfreetype6-dev
-          cmake -S . -B build/asset-check -G Ninja -DFLING_USE_HYDRA=ON -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release
-          cmake --build build/asset-check --target fling_asset_probe --parallel 4
+          cmake -S . -B build/asset-check -G Ninja -DFLING_USE_HYDRA=ON -DHYDRA_FETCH_LUA=ON -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/asset-check --target fling_asset_probe hydra_lua_gc_tests --parallel 4
+          ctest --test-dir build/asset-check -R '^hydra_lua_gc
+
+      - name: Compile native game and Hydra
+        working-directory: FlingaThing
+        run: |
+          "$ANDROID_HOME/cmake/3.22.1/bin/cmake" -S . -B build/android -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_HOME/ndk/28.2.13676358/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-23 -DANDROID_STL=c++_static \
+            -DFLING_USE_HYDRA=ON -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+          "$ANDROID_HOME/cmake/3.22.1/bin/cmake" --build build/android --target flingathing --parallel 4
+          mkdir -p build/android-stage/jniLibs/arm64-v8a
+          cp build/android/libflingathing.so build/android-stage/jniLibs/arm64-v8a/
+      - name: Stage and verify original assets
+        working-directory: FlingaThing
+        run: |
+          python3 tools/stage_apk_assets.py assets.zip build/android-stage/assets
+          build/asset-check/fling_asset_probe build/android-stage/assets
+      - name: Configure permanent APK signing
+        env:
+          KEYSTORE_B64: ${{ secrets.FLING_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.FLING_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ -n "$KEYSTORE_B64" && -n "$KEYSTORE_PASSWORD" ]]; then
+            umask 077
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fling.p12"
+            keytool -list -keystore "$RUNNER_TEMP/fling.p12" -storepass:env KEYSTORE_PASSWORD -alias flingathing >/dev/null
+            echo "FLING_KEYSTORE=$RUNNER_TEMP/fling.p12" >> "$GITHUB_ENV"
+          elif [[ -n "$KEYSTORE_B64" || -n "$KEYSTORE_PASSWORD" ]]; then
+            echo "::error::Both FLING_KEYSTORE_B64 and FLING_KEYSTORE_PASSWORD are required."
+            exit 1
+          else
+            echo "::error::Stable signing secrets required for update-compatible APKs."
+            exit 1
+          fi
+      - name: Assemble APK
+        working-directory: FlingaThing/android
+        env:
+          FLING_KEYSTORE_PASSWORD: ${{ secrets.FLING_KEYSTORE_PASSWORD }}
+          FLING_VERSION_CODE: ${{ github.run_number }}
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify APK and assets
+        working-directory: FlingaThing
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/FlingaThing.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs out/FlingaThing.apk | tee out/signing.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging out/FlingaThing.apk | tee out/manifest.txt
+          grep -F "package: name='com.bigbluebubble.flingathing' versionCode='${GITHUB_RUN_NUMBER}'" out/manifest.txt
+          if [[ -n "${FLING_KEYSTORE:-}" ]]; then
+            fingerprint="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' out/signing.txt)"
+            test -n "$fingerprint"
+            if [[ -f apk-signing-sha256.txt ]]; then
+              test "$fingerprint" = "$(cat apk-signing-sha256.txt)" || { echo "::error::Signing certificate changed; refusing update"; exit 1; }
+            fi
+          elif [[ -f apk-signing-sha256.txt ]]; then
+            echo "::error::Existing stable signing key is required; refusing mismatched test APK."
+            exit 1
+          fi
+          python3 - <<'PY'
+          import pathlib, zipfile, hashlib
+          stage=pathlib.Path('build/android-stage/assets')
+          with zipfile.ZipFile('out/FlingaThing.apk') as z:
+              assert 'lib/arm64-v8a/libflingathing.so' in z.namelist()
+              for p in stage.rglob('*'):
+                  if p.is_file():
+                      assert hashlib.sha256(z.read('assets/'+p.relative_to(stage).as_posix())).digest()==hashlib.sha256(p.read_bytes()).digest(), p
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlingaThing-APK
+          path: FlingaThing/out/
+          if-no-files-found: error
+      - name: Publish stable-signed APK
+        if: github.ref == 'refs/heads/main'
+        working-directory: FlingaThing
+        run: |
+          if [[ -z "${FLING_KEYSTORE:-}" ]]; then exit 0; fi
+          git fetch origin main
+          if [[ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD)" ]]; then exit 0; fi
+          fingerprint="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' out/signing.txt)"
+          test -n "$fingerprint"
+          if [[ -f apk-signing-sha256.txt ]]; then test "$fingerprint" = "$(cat apk-signing-sha256.txt)"; fi
+          printf '%s\n' "$fingerprint" > apk-signing-sha256.txt
+          cp out/FlingaThing.apk FlingaThing.apk
+          git add FlingaThing.apk apk-signing-sha256.txt
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Build: publish FlingaThing.apk'
+            git push origin HEAD:main
+          fi
+ --output-on-failure
+          test -n "$(find build/asset-check -name hydra_lua_gc_tests -type f -print -quit)"
+          "$(find build/asset-check -name hydra_lua_gc_tests -type f -print -quit)"
 
       - name: Compile native game and Hydra
         working-directory: FlingaThing

@@ -200,6 +200,7 @@ Java_com_bigbluebubble_flingathing_FlingActivity_openOriginalMenu(JNIEnv* env, j
     std::string p(path);
     env->ReleaseStringUTFChars(root, path);
     try {
+        originalMenu.reset();
         originalMenu = std::make_unique<game::OriginalMenu>(p);
         return true;
     } catch (const std::exception& e) {
