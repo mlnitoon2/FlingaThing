@@ -102,7 +102,27 @@ public final class FlingActivity extends Activity {
         final Bitmap bg=bitmap("gfx/menus/menu_BG00.png"), title=bitmap("gfx/menus/title01.png"),
               bubble=bitmap("gfx/bubble_particle.png"),
               atlas=bitmap("gfx/gameSprites1.png");
-        Bitmap worldSheet;
+        Bitmap worldSheet,worldStars;
+        void drawWorld(Canvas c,float elevation){
+            if(worldSheet==null)return;
+            float remaining=480, height=Math.max(0,elevation);
+            while(remaining>0){
+                int strip=(int)(height/1024);
+                int within=(int)(height%1024);
+                int span=Math.min(1024-within,(int)Math.ceil(remaining));
+                Bitmap sheet=worldSheet;
+                int left=Math.min(strip,2)*320;
+                int sourceBottom=1024-within;
+                if(strip>=3&&worldStars!=null){
+                    sheet=worldStars;left=0;
+                    sourceBottom=sheet.getHeight()-(int)(height-3072)%sheet.getHeight();
+                    span=Math.min(sourceBottom,(int)Math.ceil(remaining));
+                }
+                int width=sheet==worldSheet?320:sheet.getWidth();
+                c.drawBitmap(sheet,new Rect(left,sourceBottom-span,left+width,sourceBottom),new RectF(0,remaining-span,320,remaining),p);
+                remaining-=span;height+=span;
+            }
+        }
         Bitmap player=bitmap("gfx/thing/thing01_sheet.png"),gameBackground=bg;
         final int[] pauseCell=cell(string("xml_resources/gameSprites1.xml"),"pause01.png");
         final String[] titlePaths=loadTitle(bytes("xml_bin/movingtitle.bin"));
@@ -140,6 +160,8 @@ public final class FlingActivity extends Activity {
             int[] selected=useOriginal?originalSelection():new int[]{1,0,0};
             String[] world=loadWorld(bytes("xml_bin/level"+selected[1]+".bin"));
             worldSheet=world==null?null:pvr(world[1]);
+            worldStars=world==null?null:pvr(world[3]);
+            if(worldStars==null)worldStars=pvr("gfx/stars_tile00");
             resetWithUpgrades((int)System.nanoTime(),selected[2]);
             Bitmap sprite=bitmap("gfx/thing/thing0"+selected[0]+"_sheet.png");
             if(sprite!=null)player=sprite;
@@ -204,10 +226,10 @@ public final class FlingActivity extends Activity {
                 long now=System.nanoTime();float dt=last==0?0:(now-last)/1e9f;last=now;
                 state=frame(paused?0:dt);
                 if(!paused)animationTime+=Math.min(dt,.1f);
-                if(worldSheet!=null){float offset=state[7]-320*(1-state[8]);float h=worldSheet.getHeight()*320f/worldSheet.getWidth();float y=((offset%h)+h)%h;for(float top=y-h;top<480;top+=h)image(c,worldSheet,null,0,top,320,h);}
+                drawWorld(c,state[7]-320*(1-state[8]));
                 if(state[3]>best){best=(int)state[3];getPreferences(0).edit().putInt("best",best).apply();}
                 for(int i=9;i+3<state.length;i+=4){
-                    float x=state[i],y=state[i+1];p.setColor(0x9989eaff);float r=16*state[i+3];c.drawCircle(x,y,r*.875f,p);image(c,state[i+2]!=0?fruitIcon:bubble,null,x-r,y-r,r*2,r*2);
+                    float x=state[i],y=state[i+1]-320*(1-state[8]);p.setColor(0x9989eaff);float r=16*state[i+3];c.drawCircle(x,y,r*.875f,p);image(c,state[i+2]!=0?fruitIcon:bubble,null,x-r,y-r,r*2,r*2);
                 }
                 float x=state[0],y=state[1];
                 if(drag){p.setColor(Color.WHITE);p.setStrokeWidth(2);c.drawLine(x,y,x-(tx-downX),y-(ty-downY),p);}
